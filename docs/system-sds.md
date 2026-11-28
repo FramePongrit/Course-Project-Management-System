@@ -65,15 +65,18 @@ for display and rule evaluation (BR-19).
 
 **Feedback** *(S1)* — one immutable supervisor response per Team/Milestone.
 `id` · `milestoneId` → Milestone · `teamId` → Team · `submissionId` → Submission (BR-18) · `text` ·
-`recordedById` → User(SUPERVISOR) · `recordedAt`. **Unique `(milestoneId, teamId)`** (BR-06).
+`recordedById` → User(SUPERVISOR) · `recordedAt` · *(S2)* `revisionId` → SubmissionRevision (nullable; the revision
+current when recorded, BR-18 extended). **Unique `(milestoneId, teamId)`** (BR-06).
 
-**Invitation** *(S2)* — single-use activation request.
-`id` · `email` · `teamId` → Team · `tokenHash` (unique) · `status` (`PENDING`|`ACCEPTED`|`REVOKED`|`EXPIRED`) ·
-`expiresAt` · `createdById` → User(SUPERVISOR) · `createdAt` · `acceptedAt` (nullable).
+**Invitation** *(S2, implemented)* — single-use activation request.
+`id` · `email` · `name` · `teamId` → Team · `tokenHash` (SHA-256 of the token, unique; the token itself is never
+stored) · `status` (`PENDING`|`ACCEPTED`|`REVOKED`; **`EXPIRED` is derived** from `expiresAt`, D-12) · `expiresAt`
+(created + 48 h) · `createdById` → User(SUPERVISOR) · `createdAt` · `acceptedAt?` · `revokedAt?` · index `(email, status)`.
 
 **SubmissionRevision** *(S2 — see migration M2)* — immutable numbered snapshot per submit.
 `id` · `submissionId` → Submission · `revisionNumber` · `title` · `description` · `link` ·
-`authoredById` → User · `authoredAt`. **Unique `(submissionId, revisionNumber)`**; newest = current.
+`authoredById` → User · `authoredAt`. **Unique `(submissionId, revisionNumber)`**; newest = current, pointed to by
+`Submission.currentRevisionId` (nullable, unique).
 
 ### 2.2 Relationships (text ER)
 
@@ -97,13 +100,18 @@ Team 1───* Invitation (S2)
 - `Milestone (projectId, name)` unique; (BR-04)
 - `Submission (milestoneId, teamId)` unique; (BR-02)
 - `Feedback (milestoneId, teamId)` unique; (BR-06)
-- All FKs `ON DELETE RESTRICT` (nothing in the domain is hard-deleted in Sprint 1; BR-07).
+- *(S2)* `SubmissionRevision (submissionId, revisionNumber)` unique; `Submission.currentRevisionId` unique; `Invitation.tokenHash` unique.
+- All FKs `ON DELETE RESTRICT` (nothing in the domain is hard-deleted; BR-07). Exception by design: F-13 deletes a
+  `Membership` row before the Team's first Submission (BR-12); the User stays.
+- *(S2)* Row locks: saves of a Submission and recording Feedback take `SELECT … FOR UPDATE` on the Submission row
+  (F-14, revision numbering and BR-18); activation claims an Invitation with a conditional `UPDATE … WHERE status = 'PENDING'`
+  (single use under concurrency).
 
 ### 2.4 Database setup, migrations, seed
 
 - **Migrations:** Prisma migrations, committed. Sprint-1 migration **M1** creates User, Team, Membership, Project, Milestone, Submission, Feedback with the constraints above.
 - **M1b (CR-01, Lab 7):** `ALTER TABLE Milestone ADD COLUMN gracePeriodHours INTEGER NOT NULL DEFAULT 0`. Additive: existing Milestones get 0 (behavior unchanged), every historical Submission was saved before its deadline so its derived `late` is false, and rolling back to the previous application image is safe (it ignores the column).
-- **M2 (Sprint 2, documented now):** add `Invitation`; add `SubmissionRevision` and a `Submission.currentRevisionId` pointer; **backfill one revision per existing Submission**. This is additive — no Sprint-1 table is restructured, so Sprint 1's single-record Submission model upgrades to revisions without rework.
+- **M2 (Sprint 2, applied — `20261129000000_m2_invitations_revisions`, released in `v2.0.0-sprint2`):** enum `InvitationStatus`; tables `Invitation`, `SubmissionRevision`; nullable `Submission.currentRevisionId`, `Feedback.revisionId`; **backfill revision #1 per existing Submission** and link existing Feedback. Additive — verified locally (31/31) and on production after deploy (22/22 Submissions, 8/8 Feedback). The previous image runs on the migrated schema, so rollback is image-only.
 - **Seed (F-03):** one Course offering context; ≥2 Supervisors; several Students; Teams with one Supervisor each; Memberships; one Project per Team; and per Project several Milestones including **two past-deadline Milestones** (A-06) — one with no Submission (→ Missed) and one with a Submission timestamped before its deadline (→ Awaiting Feedback) — plus future-deadline Milestones (→ Open/Submitted/Completed paths). Demo passwords are bcrypt-hashed in seed; their plaintext lives only in the private handoff. Seed is idempotent and reproducible.
 - **Injectable clock:** the app is built by a `createApp({ clock })` factory; production passes the real clock, tests pass a fixed/controllable clock so BR-01 (cutoff) and BR-16 (status) are testable at the API level (NFR-09).
 
@@ -119,9 +127,14 @@ Team 1───* Invitation (S2)
 | Supervisor · Projects list | Supervisor | assigned Projects (F-10) |
 | Supervisor · Project detail | Supervisor | Milestones + "Create Milestone" incl. grace-period field (F-04); each Milestone's status |
 | Supervisor · Milestone detail | Supervisor | read-only Submission with **Late** badge and cutoff, "Record Feedback" (F-06) |
-| *(S2)* Supervisor · Invitations | Supervisor | create/revoke invitations; **copyable activation links** (audit log) |
-| *(S2)* Activate account | invited | set password via token |
-| *(S3)* Supervisor · Progress board | Supervisor | cross-project filtered board (F-16); summary (F-17) |
+| *(S2)* Student & Supervisor · Milestone detail → **Revision history** card | both | numbered revisions, author, time, Late, current marker; "Feedback on revision #n" (F-14) |
+| *(S2)* Supervisor · **Projects** → "New project" form | Supervisor | Project + new Team (F-12) |
+| *(S2)* Supervisor · **Teams** `/teams` | Supervisor | create Team (F-11), members, **Locked** badge, **Remove** member (F-13), create Project for a Team without one |
+| *(S2)* Supervisor · **Invitations** `/invitations` | Supervisor | create/revoke invitations; **activation link shown once with Copy**; list = audit log (F-09) |
+| *(S2)* **Activate account** `/activate?token=` | anonymous (token) | set password → account ACTIVE + Membership (F-10) |
+| *(S3)* Supervisor · **Progress board** `/board` | Supervisor | cross-project rows with Project/Team/Status filters (F-16); summary planned (F-17) |
+
+Supervisor header navigation: Projects · Teams · Invitations · Board (wraps on phones, #42 layout tests).
 
 ### 3.2 Shared UI behavior
 
@@ -139,7 +152,9 @@ Team 1───* Invitation (S2)
   - `POST /api/projects/:id/milestones` · `GET /api/projects/:id/milestones` · `GET /api/milestones/:id`
   - `PUT /api/milestones/:id/submission` (create/overwrite, idempotent upsert) · `GET /api/milestones/:id/submission`
   - `POST /api/milestones/:id/feedback` · `GET /api/milestones/:id/feedback`
-  - *(S2+)* `POST/DELETE /api/invitations`, `POST /api/activate`, `POST /api/teams`, `POST /api/projects`, `DELETE /api/memberships/:id`, `GET /api/milestones/:id/revisions`
+  - *(S2, implemented)* `POST /api/invitations` · `GET /api/invitations[?teamId=]` · `DELETE /api/invitations/:id` · `POST /api/activate` (public) · `POST /api/teams` · `GET /api/teams` · `POST /api/projects` · `DELETE /api/memberships/:id` · `GET /api/milestones/:id/revisions`
+  - *(S3, implemented)* `GET /api/board?projectId=&teamId=&status=` · *(S3, planned)* `PATCH/DELETE /api/milestones/:id` (F-15), `GET /api/board/summary` (F-17)
+  - *(S2)* new error codes: `EMAIL_DOMAIN` (422), `INVITATION_INVALID` (422), `ALREADY_IN_TEAM` (409), `ACCOUNT_EXISTS` (409), `INVITATION_NOT_PENDING` (409), `MEMBERSHIP_LOCKED` (409)
 - **Success shapes:** `200`/`201` with the resource JSON. `PUT submission` returns the current Submission.
 - **Error shape (uniform):** `{ "error": { "code": "<MACHINE_CODE>", "message": "<human text>" } }` with codes such as `UNAUTHENTICATED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `VALIDATION` (422), `CONFLICT` (409), `CUTOFF_PASSED` (422), `NO_SUBMISSION` (422), `FEEDBACK_RECORDED` (409). Errors never leak another team's data (NFR-01).
 - **Ownership on reads:** a request for a resource the caller may not access returns `404` (not "exists but forbidden") where leaking existence would itself be disclosure; role violations on writes return `403`. (Chosen convention; applied consistently.)
@@ -159,7 +174,13 @@ Access is enforced on the backend from the server session identity (BR-17). "own
 | View Submission | ❌401 | ✅ | ❌404 | ✅ (read-only) | ❌404 |
 | Record Feedback | ❌401 | ❌403 | ❌403 | ✅ | ❌404 |
 | View Feedback | ❌401 | ✅ | ❌404 | ✅ | ❌404 |
-| *(S2)* Create/revoke Invitation, create Team/Project, remove Membership | ❌401 | ❌403 | ❌403 | ✅ (assigned) | ❌403/404 |
+| *(S2)* Create/list/revoke Invitation | ❌401 | ❌403 | ❌403 | ✅ (own Team) | ❌404 |
+| *(S2)* Activate account (`/api/activate`) | ✅ token | ✅ token | ✅ token | ✅ token | ✅ token |
+| *(S2)* Create Team / list own Teams | ❌401 | ❌403 | ❌403 | ✅ (assigned to self) | — (sees only own) |
+| *(S2)* Create Project (+Team, or own Team via `teamId`) | ❌401 | ❌403 | ❌403 | ✅ | ❌404 (other's `teamId`) |
+| *(S2)* Remove Membership | ❌401 | ❌403 | ❌403 | ✅ (unlocked Team) | ❌404 |
+| *(S2)* View revision history | ❌401 | ✅ | ❌404 | ✅ | ❌404 |
+| *(S3)* Progress board | ❌401 | ❌403 | ❌403 | ✅ own Projects | ❌404 (other's filter id) |
 
 ## 6. Authentication and session (see [ADR-0004](adr/0004-authentication-and-session.md))
 
@@ -207,3 +228,4 @@ they clarify a decision.
 | 0.1 | 2026-11-07 | team | Initial System-Level SDS. |
 | 0.2 | 2026-11-07 | team | Added `NO_SUBMISSION`/`FEEDBACK_RECORDED` error codes; seed now has two past-deadline Milestones; documented the `createApp({ clock })` factory. |
 | 0.3 | 2026-11-28 | team | **CR-01 (#49):** `Milestone.gracePeriodHours` + derived `submissionCutoff`; migration M1b; UI screen notes (grace field, banner, Late badge). Role/permission matrix unchanged. |
+| 0.4 | 2026-11-29 | team (#76) | **Deliverable 2:** Invitation entity as built (`name`, `revokedAt`, derived EXPIRED, hashed token); `Feedback.revisionId`; S2 constraints and row locks; M2 applied with backfill evidence; implemented S2/S3 screens, routes, error codes; permission matrix rows per new operation. |
