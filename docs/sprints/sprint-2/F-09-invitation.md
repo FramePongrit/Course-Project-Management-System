@@ -62,6 +62,7 @@ name, status badge, expires) with **Revoke** on pending rows. Errors shown inlin
 | **AC-09-04** | email of an ACTIVE account without a Team, or of a Supervisor | 409 `ACCOUNT_EXISTS` |
 | **AC-09-05** | the Team already has a Submission | 409 `MEMBERSHIP_LOCKED` |
 | **AC-09-06** | the same email is invited again | 201; the earlier Invitation is REVOKED and its token no longer activates (F-10) |
+| **AC-09-06b** | the earlier invitation for that email had already expired when the same email is invited again | the old one is still listed `EXPIRED` (not revoked); the new one is PENDING |
 | **AC-09-07** | Supervisor revokes a pending Invitation; revokes it again | 200 `REVOKED`; then 409 `INVITATION_NOT_PENDING` |
 | **AC-09-08** | the list after 48 h for an unused Invitation | status `EXPIRED`; revoke → 409 `INVITATION_NOT_PENDING` |
 | **AC-09-09** | Student creates/lists/revokes; other Supervisor invites to / revokes for this Team; anonymous | 403; 404; 401 |
@@ -77,6 +78,7 @@ name, status badge, expires) with **Revoke** on pending rows. Errors shown inlin
 | TEST-09-04 | AC-09-04 | API | ACTIVE user without team (created in test); supervisor email | POST | 409 `ACCOUNT_EXISTS` both |
 | TEST-09-05 | AC-09-05 | API | Team Alpha (has Submissions) | POST new email to Team Alpha | 409 `MEMBERSHIP_LOCKED` |
 | TEST-09-06 | AC-09-06 | API/DB | invitation #1 for email E | POST E again; activate with token #1 | 201; #1 REVOKED; 422 `INVITATION_INVALID` |
+| TEST-09-06b | AC-09-06b | API/DB | invitation #1 at T; clock T+48h | POST same email; GET list | #1 `EXPIRED`, `revokedAt` null; #2 PENDING |
 | TEST-09-07 | AC-09-07 | API/DB | pending invitation | DELETE twice | 200 REVOKED; 409 |
 | TEST-09-08 | AC-09-08 | API | invitation created at T; clock T+48h | GET list; DELETE | `EXPIRED`; 409 |
 | TEST-09-09 | AC-09-09 | API | Alice, Dr. Ann, no cookie | POST/GET/DELETE | 403; 404; 401 |
@@ -93,3 +95,4 @@ expiry boundary uses the injectable clock; UI copy-link flow demonstrated; READM
 |---------|-----------|--------|--------|
 | 0.1 | 2026-11-29 | Frame (with AI assistance), reviewed by Supanut | Initial contract (before implementation). Adds `name`, `revokedAt` to Invitation; EXPIRED is derived. Decision D-11: an ACTIVE account cannot be re-invited (removed students re-join through a Supervisor-side fix in Sprint 3 if needed — disclosed limitation). |
 | 0.2 | 2026-11-29 | Frame (with AI assistance) | **Implementation clarifications (#64, before review of the code PR):** (1) the invitation UI is a Supervisor page **/invitations** (header link "Invitations"), as system-sds §3.1 lists it, instead of a section of the Teams page; the Teams page (F-11) may link to it. Team choices come from the Supervisor's Projects until GET /api/teams (F-11) exists. (2) Check order on create: VALIDATION → own Team (404) → BR-11 account checks (409) → BR-10 domain (422) → BR-12 lock (409), so that AC-09-04's Supervisor email (outside the student domain) yields `ACCOUNT_EXISTS`. |
+| 0.3 | 2026-11-29 | team | **Amended after teammate review of PR #70:** re-inviting revokes only *unexpired* pending invitations, so an expired one stays EXPIRED in the audit log (AC-09-06b / TEST-09-06b, reproduced RED first). |

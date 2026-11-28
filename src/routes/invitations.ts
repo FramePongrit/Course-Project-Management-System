@@ -89,9 +89,10 @@ export function createInvitationsRouter(prisma: PrismaClient, clock: Clock, univ
       const now = clock.now();
       const token = generateInvitationToken();
       const invitation = await prisma.$transaction(async (tx) => {
-        // BR-09: a new invitation for this email replaces (revokes) any earlier pending one.
+        // BR-09: a new invitation for this email replaces (revokes) any earlier pending one. Already-expired
+        // rows are left alone so the audit log keeps showing them as EXPIRED (PR #70 review).
         await tx.invitation.updateMany({
-          where: { email, status: InvitationStatus.PENDING },
+          where: { email, status: InvitationStatus.PENDING, expiresAt: { gt: now } },
           data: { status: InvitationStatus.REVOKED, revokedAt: now },
         });
         return tx.invitation.create({
