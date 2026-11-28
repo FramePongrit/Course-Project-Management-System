@@ -75,6 +75,20 @@ export interface Milestone {
   feedback?: Feedback | null;
 }
 
+/** F-09: Invitation as returned by the API (never includes the token). */
+export interface Invitation {
+  id: string;
+  email: string;
+  name: string;
+  teamId: string;
+  teamName: string;
+  status: "PENDING" | "ACCEPTED" | "REVOKED" | "EXPIRED";
+  expiresAt: string;
+  createdAt: string;
+  acceptedAt: string | null;
+  revokedAt: string | null;
+}
+
 export interface ProjectDetail extends ProjectSummary {
   milestones: Milestone[];
 }

@@ -30,6 +30,12 @@ export const Header: React.FC<HeaderProps> = ({ user, onLogout }) => {
       </Link>
       {user && (
         <div className="user-menu">
+          {user.role === "SUPERVISOR" && (
+            <nav style={{ display: "flex", gap: "0.75rem", fontSize: "0.9rem" }}>
+              <Link to="/projects">Projects</Link>
+              <Link to="/invitations">Invitations</Link>
+            </nav>
+          )}
           <div>
             <span className="user-text" style={{ fontWeight: 600, marginRight: "0.5rem" }}>{user.name}</span>
             <span className={`role-badge ${user.role.toLowerCase()}`}>{user.role}</span>

@@ -72,6 +72,14 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 1rem;
+  /* Sprint 2: the supervisor nav links must wrap on phones instead of widening the page (#42 layout tests). */
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.navbar {
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .role-badge {
