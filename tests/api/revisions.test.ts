@@ -149,7 +149,9 @@ describe("F-14 Submission revisions API", () => {
       const sub = await env.getSubmission(id);
       expect(fb.body.feedback.revisionNumber).toBe(sub.body.submission.currentRevisionNumber);
     }
-  });
+    // 15 race rounds take ~2 s alone but approached the 5 s default under the full parallel suite
+    // (one run timed out at 5022 ms during the Sprint 2 release regression). Assertions unchanged.
+  }, 30_000);
 
   it("TEST-14-06 (AC-14-06): history access — assigned supervisor 200, other team 404, other supervisor 404, anonymous 401", async () => {
     const { id } = await env.createMilestone("rev-access");
