@@ -95,6 +95,7 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
           hasSubmission: !!submission,
           hasFeedback: !!feedback,
           deadline: milestone.deadline,
+          gracePeriodHours: milestone.gracePeriodHours,
         },
         clock.now()
       );

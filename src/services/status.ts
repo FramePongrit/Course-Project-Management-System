@@ -1,3 +1,5 @@
+import { submissionCutoff } from "./rules";
+
 export type MilestoneStatus =
   | "Open"
   | "Submitted"
@@ -9,6 +11,8 @@ export interface StatusDerivationInput {
   hasSubmission: boolean;
   hasFeedback: boolean;
   deadline: Date | string;
+  /** CR-01 / BR-21: whole hours added to the deadline; omitted or 0 = the original deadline rule. */
+  gracePeriodHours?: number;
 }
 
 /**
@@ -19,8 +23,9 @@ export function deriveStatus(
   input: StatusDerivationInput,
   now: Date
 ): MilestoneStatus {
-  const deadlineDate = new Date(input.deadline);
-  const isPast = now.getTime() >= deadlineDate.getTime();
+  // BR-16 (revised by CR-01): "past" means the submission cutoff (deadline + grace) has been reached.
+  const cutoff = submissionCutoff(input.deadline, input.gracePeriodHours ?? 0);
+  const isPast = now.getTime() >= cutoff.getTime();
 
   if (input.hasFeedback) {
     return "Completed";

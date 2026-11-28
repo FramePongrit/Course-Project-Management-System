@@ -142,6 +142,7 @@ export function createProjectsRouter(prisma: PrismaClient, clock: Clock) {
             hasSubmission: !!submission,
             hasFeedback: !!feedback,
             deadline: m.deadline,
+            gracePeriodHours: m.gracePeriodHours,
           },
           now
         );
@@ -231,6 +232,7 @@ export function createProjectsRouter(prisma: PrismaClient, clock: Clock) {
             hasSubmission: !!submission,
             hasFeedback: !!feedback,
             deadline: m.deadline,
+            gracePeriodHours: m.gracePeriodHours,
           },
           now
         );
