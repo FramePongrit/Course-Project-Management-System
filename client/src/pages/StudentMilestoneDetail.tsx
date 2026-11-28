@@ -172,7 +172,7 @@ export const StudentMilestoneDetail: React.FC = () => {
 
         {!isFrozen && isCutoffPassed && (
           <div className="alert alert-danger">
-            The deadline for this milestone has passed. Submissions are no longer accepted (Cutoff passed).
+            The submission cutoff for this milestone has passed. Submissions are no longer accepted.
           </div>
         )}
 
