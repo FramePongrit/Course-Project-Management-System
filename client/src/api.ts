@@ -1,4 +1,4 @@
-import { User, ProjectSummary, Milestone, Submission, Feedback, SubmissionRevision, Invitation, TeamSummary } from "./types";
+import { User, ProjectSummary, Milestone, Submission, Feedback, SubmissionRevision, Invitation, TeamSummary, BoardResponse } from "./types";
 
 export class ApiError extends Error {
   code: string;
@@ -77,6 +77,16 @@ export const api = {
     request<void>(`/api/memberships/${id}`, {
       method: "DELETE",
     }),
+
+  // Progress Board (F-16)
+  getBoard: (filters?: { projectId?: string; teamId?: string; status?: string }) => {
+    const params = new URLSearchParams();
+    if (filters?.projectId) params.set("projectId", filters.projectId);
+    if (filters?.teamId) params.set("teamId", filters.teamId);
+    if (filters?.status) params.set("status", filters.status);
+    const qs = params.toString();
+    return request<BoardResponse>(`/api/board${qs ? `?${qs}` : ""}`);
+  },
 
   getProject: (id: string) => request<{ project: ProjectSummary }>(`/api/projects/${id}`),
 

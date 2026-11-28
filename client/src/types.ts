@@ -108,6 +108,32 @@ export interface TeamSummary {
   members: TeamMember[];
 }
 
+/** F-16: Row returned by GET /api/board (contract v0.2 includes gracePeriodHours). */
+export interface BoardRow {
+  projectId: string;
+  projectName: string;
+  teamId: string;
+  teamName: string;
+  milestoneId: string;
+  milestoneName: string;
+  deadline: string;
+  gracePeriodHours: number;
+  submissionCutoff: string;
+  status: MilestoneStatus;
+  late: boolean | null;
+}
+
+export interface BoardOptions {
+  projects: Array<{ id: string; name: string }>;
+  teams: Array<{ id: string; name: string }>;
+  statuses: MilestoneStatus[];
+}
+
+export interface BoardResponse {
+  rows: BoardRow[];
+  options: BoardOptions;
+}
+
 export interface ProjectDetail extends ProjectSummary {
   milestones: Milestone[];
 }

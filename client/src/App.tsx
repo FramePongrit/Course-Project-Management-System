@@ -8,6 +8,7 @@ import { StudentDashboard } from "./pages/StudentDashboard";
 import { StudentMilestoneDetail } from "./pages/StudentMilestoneDetail";
 import { SupervisorProjects } from "./pages/SupervisorProjects";
 import { SupervisorTeams } from "./pages/SupervisorTeams";
+import { SupervisorBoard } from "./pages/SupervisorBoard";
 import { SupervisorProjectDetail } from "./pages/SupervisorProjectDetail";
 import { SupervisorMilestoneDetail } from "./pages/SupervisorMilestoneDetail";
 import { SupervisorInvitations } from "./pages/SupervisorInvitations";
@@ -136,6 +137,20 @@ export const App: React.FC = () => {
                   <Navigate to="/login" replace />
                 ) : user.role === "SUPERVISOR" ? (
                   <SupervisorTeams />
+                ) : (
+                  <Navigate to="/dashboard" replace />
+                )
+              }
+            />
+
+            {/* F-16: supervisor progress board */}
+            <Route
+              path="/board"
+              element={
+                !user ? (
+                  <Navigate to="/login" replace />
+                ) : user.role === "SUPERVISOR" ? (
+                  <SupervisorBoard />
                 ) : (
                   <Navigate to="/dashboard" replace />
                 )
