@@ -24,7 +24,7 @@ board and filters are Sprint 3 (F-16).
 |--------|------|---------|--------|
 | GET | `/api/projects` | `200 { projects: [{ id, name, teamName }] }` — role-scoped | 401 |
 | GET | `/api/projects/:id` | `200 { project }` | 401; 404 (not own/assigned) |
-| GET | `/api/projects/:id/progress` | `200 { project, milestones: [{ id, name, deadline, gracePeriodHours, submissionCutoff, status }] }` *(CR-01: grace fields added; `status` uses the cutoff, F-07)* | 401; 404 |
+| GET | `/api/projects/:id/progress` | `200 { project, milestones: [{ id, name, deadline, gracePeriodHours, submissionCutoff, status, submission (with derived `late`, BR-22), feedback }] }` *(CR-01: grace fields and `late` added; `status` uses the cutoff, F-07)* | 401; 404 |
 
 ### UI
 - Student dashboard: the Student's one Project with its Milestones and status badges (Open / Submitted / Awaiting Feedback / Completed / Missed), deadlines in ICT. Empty state if none.
@@ -62,4 +62,4 @@ states (including the past-deadline Missed/Awaiting cases); no percentage/score;
 | Version | Date (ICT) | Author | Change |
 |---------|-----------|--------|--------|
 | 0.1 | 2026-11-07 | team | Initial contract. |
-| 0.2 | 2026-11-28 | team | **CR-01 (#49):** progress response adds `gracePeriodHours`, `submissionCutoff`; status derived from the cutoff (F-07 v0.3). AC/TEST unchanged (grace 0 for all seeded data). |
+| 0.2 | 2026-11-28 | team | **CR-01 (#49):** progress response adds `gracePeriodHours`, `submissionCutoff`; status derived from the cutoff (F-07 v0.3); the embedded `submission` carries the derived `late` (F-05, BR-22; found in teammate review of PR #50). AC/TEST unchanged (grace 0 for all seeded data). |
