@@ -23,6 +23,7 @@ export const SupervisorTeams: React.FC = () => {
   const [projDesc, setProjDesc] = useState("");
   const [attaching, setAttaching] = useState(false);
   const [attachError, setAttachError] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
 
   const loadTeams = async () => {
     try {
@@ -71,6 +72,20 @@ export const SupervisorTeams: React.FC = () => {
       setAttachError(err instanceof ApiError ? err.message : "Failed to create project.");
     } finally {
       setAttaching(false);
+    }
+  };
+
+  const handleRemoveMember = async (membershipId: string, memberName: string) => {
+    if (!window.confirm(`Remove ${memberName} from this team?`)) return;
+    setError(null);
+    try {
+      setRemovingId(membershipId);
+      await api.removeMembership(membershipId);
+      await loadTeams();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to remove member.");
+    } finally {
+      setRemovingId(null);
     }
   };
 
@@ -245,6 +260,7 @@ export const SupervisorTeams: React.FC = () => {
                         <th>Member</th>
                         <th>Email</th>
                         <th>Student ID</th>
+                        <th>Action</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -253,6 +269,23 @@ export const SupervisorTeams: React.FC = () => {
                           <td className="user-text">{m.name}</td>
                           <td className="user-text">{m.email}</td>
                           <td>{m.studentId || "—"}</td>
+                          <td>
+                            {t.locked ? (
+                              <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
+                                Locked — the team has submitted
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                className="btn btn-outline"
+                                style={{ padding: "0.25rem 0.65rem", fontSize: "0.8rem", color: "var(--danger)" }}
+                                disabled={removingId === m.membershipId}
+                                onClick={() => handleRemoveMember(m.membershipId, m.name)}
+                              >
+                                {removingId === m.membershipId ? "Removing..." : "Remove"}
+                              </button>
+                            )}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

@@ -57,8 +57,8 @@ export const StudentDashboard: React.FC<{ user: User }> = ({ user }) => {
     return (
       <div className="container">
         <div className="card">
-          <h2>No Project Assigned</h2>
-          <p className="subtitle">You have not been assigned to a project team yet.</p>
+          <h2>No Team Assigned</h2>
+          <p className="subtitle">You are not a member of any team yet.</p>
         </div>
       </div>
     );
