@@ -384,18 +384,24 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
         throw new ConflictError("Feedback has already been recorded for this milestone");
       }
 
-      // BR-18 (extended by F-14): associate feedback with the current Submission and its current revision
-      const feedback = await prisma.feedback.create({
-        data: {
-          milestoneId: milestone.id,
-          teamId,
-          submissionId: submission.id,
-          revisionId: submission.currentRevisionId,
-          text: parsed.text.trim(),
-          recordedById: user.id,
-          recordedAt: clock.now(),
-        },
-        include: withFeedbackRevision,
+      // BR-18 (extended by F-14): associate feedback with the current Submission and its current revision.
+      // Take the same row lock as PUT submission so a concurrent save either finishes first (Feedback then
+      // links to the new revision) or waits and is rejected by its BR-20 re-check (PR #69 review).
+      const feedback = await prisma.$transaction(async (tx) => {
+        const locked = await tx.$queryRaw<{ currentRevisionId: string | null }[]>`
+          SELECT "currentRevisionId" FROM "Submission" WHERE "id" = ${submission.id} FOR UPDATE`;
+        return tx.feedback.create({
+          data: {
+            milestoneId: milestone.id,
+            teamId,
+            submissionId: submission.id,
+            revisionId: locked[0].currentRevisionId,
+            text: parsed.text.trim(),
+            recordedById: user.id,
+            recordedAt: clock.now(),
+          },
+          include: withFeedbackRevision,
+        });
       });
 
       return res.status(201).json({
