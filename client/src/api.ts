@@ -63,7 +63,10 @@ export const api = {
   getProjectProgress: (id: string) =>
     request<{ project: ProjectSummary; milestones: Milestone[] }>(`/api/projects/${id}/progress`),
 
-  createMilestone: (projectId: string, data: { name: string; description: string; deadline: string }) =>
+  createMilestone: (
+    projectId: string,
+    data: { name: string; description: string; deadline: string; gracePeriodHours?: number }
+  ) =>
     request<{ milestone: Milestone }>(`/api/projects/${projectId}/milestones`, {
       method: "POST",
       body: JSON.stringify(data),

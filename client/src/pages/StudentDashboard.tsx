@@ -114,7 +114,14 @@ export const StudentDashboard: React.FC<{ user: User }> = ({ user }) => {
                       {m.description}
                     </div>
                   </td>
-                  <td>{formatICT(m.deadline)}</td>
+                  <td>
+                    <div>{formatICT(m.deadline)}</div>
+                    {(m.gracePeriodHours ?? 0) > 0 && (
+                      <div style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginTop: "0.2rem" }}>
+                        Cutoff (+{m.gracePeriodHours}h): {formatICT(m.submissionCutoff ?? m.deadline)}
+                      </div>
+                    )}
+                  </td>
                   <td>
                     <StatusBadge status={m.status} />
                   </td>
