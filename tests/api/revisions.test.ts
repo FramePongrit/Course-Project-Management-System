@@ -131,6 +131,26 @@ describe("F-14 Submission revisions API", () => {
     expect(get.body.feedback.revisionNumber).toBe(2);
   });
 
+  it("TEST-14-05b (AC-14-05, PR #69 review): Feedback racing a save is linked to the revision that ends up current", async () => {
+    // Supervisor records Feedback while a Student saves. Whichever wins, the Feedback must reference the
+    // Submission's final current revision (BR-18), and a save that loses to the Feedback is rejected (BR-20).
+    for (let i = 0; i < 15; i++) {
+      const { id } = await env.createMilestone(`rev-race-${i}`);
+      clock.setTime(T0);
+      expect((await env.put(id, cookies.alice, `base${i}`)).status).toBe(200);
+
+      const [save, fb] = await Promise.all([
+        env.put(id, cookies.bob, `race${i}`),
+        request(app).post(`/api/milestones/${id}/feedback`).set("Cookie", cookies.supervisor).send({ text: `race ${i}` }),
+      ]);
+      expect(fb.status).toBe(201);
+      expect([200, 409]).toContain(save.status);
+
+      const sub = await env.getSubmission(id);
+      expect(fb.body.feedback.revisionNumber).toBe(sub.body.submission.currentRevisionNumber);
+    }
+  });
+
   it("TEST-14-06 (AC-14-06): history access — assigned supervisor 200, other team 404, other supervisor 404, anonymous 401", async () => {
     const { id } = await env.createMilestone("rev-access");
     clock.setTime(T0);
