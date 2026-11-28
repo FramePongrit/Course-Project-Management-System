@@ -17,6 +17,13 @@ enum UserStatus {
   INVITED
 }
 
+// M2 (Sprint 2, F-09): EXPIRED is derived from expiresAt and never stored.
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+}
+
 model User {
   id           String     @id @default(cuid())
   email        String     @unique
@@ -33,6 +40,8 @@ model User {
   firstSubmissions    Submission[] @relation("FirstSubmittedBy")
   updatedSubmissions  Submission[] @relation("LastUpdatedBy")
   recordedFeedbacks   Feedback[]   @relation("RecordedFeedbacks")
+  createdInvitations  Invitation[] @relation("CreatedInvitations")
+  authoredRevisions   SubmissionRevision[] @relation("RevisionAuthor")
 }
 
 model Team {
@@ -46,6 +55,7 @@ model Team {
   project      Project?
   submissions  Submission[]
   feedbacks    Feedback[]
+  invitations  Invitation[]
 }
 
 model Membership {
@@ -102,8 +112,12 @@ model Submission {
   lastUpdatedById    String
   lastUpdatedBy      User      @relation("LastUpdatedBy", fields: [lastUpdatedById], references: [id], onDelete: Restrict)
   lastUpdatedAt      DateTime  @default(now())
+  // M2 (Sprint 2, F-14): pointer to the newest SubmissionRevision; nullable so the migration is additive.
+  currentRevisionId  String?   @unique
+  currentRevision    SubmissionRevision? @relation("CurrentRevision", fields: [currentRevisionId], references: [id], onDelete: Restrict)
 
   feedbacks          Feedback[]
+  revisions          SubmissionRevision[] @relation("SubmissionRevisions")
 
   @@unique([milestoneId, teamId])
 }
@@ -120,7 +134,48 @@ model Feedback {
   recordedById String
   recordedBy   User       @relation("RecordedFeedbacks", fields: [recordedById], references: [id], onDelete: Restrict)
   recordedAt   DateTime   @default(now())
+  // M2 (Sprint 2, BR-18 extended): the revision that was current when the Feedback was recorded.
+  revisionId   String?
+  revision     SubmissionRevision? @relation(fields: [revisionId], references: [id], onDelete: Restrict)
 
   @@unique([milestoneId, teamId])
+}
+
+// M2 (Sprint 2, F-14 / FR-17): immutable numbered snapshot of every accepted save.
+model SubmissionRevision {
+  id             String     @id @default(cuid())
+  submissionId   String
+  submission     Submission @relation("SubmissionRevisions", fields: [submissionId], references: [id], onDelete: Restrict)
+  revisionNumber Int
+  title          String
+  description    String
+  link           String
+  authoredById   String
+  authoredBy     User       @relation("RevisionAuthor", fields: [authoredById], references: [id], onDelete: Restrict)
+  authoredAt     DateTime
+
+  currentOf      Submission? @relation("CurrentRevision")
+  feedbacks      Feedback[]
+
+  @@unique([submissionId, revisionNumber])
+}
+
+// M2 (Sprint 2, F-09 / F-10): single-use activation request; only the token's SHA-256 hash is stored.
+model Invitation {
+  id          String           @id @default(cuid())
+  email       String
+  name        String
+  teamId      String
+  team        Team             @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  tokenHash   String           @unique
+  status      InvitationStatus @default(PENDING)
+  expiresAt   DateTime
+  createdById String
+  createdBy   User             @relation("CreatedInvitations", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime         @default(now())
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+
+  @@index([email, status])
 }
 

@@ -1,4 +1,4 @@
-import { User, ProjectSummary, Milestone, Submission, Feedback } from "./types";
+import { User, ProjectSummary, Milestone, Submission, Feedback, SubmissionRevision } from "./types";
 
 export class ApiError extends Error {
   code: string;
@@ -83,6 +83,9 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(data),
     }),
+
+  getRevisions: (milestoneId: string) =>
+    request<{ revisions: SubmissionRevision[] }>(`/api/milestones/${milestoneId}/revisions`),
 
   getFeedback: (milestoneId: string) =>
     request<{ feedback: Feedback | null }>(`/api/milestones/${milestoneId}/feedback`),

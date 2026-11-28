@@ -1,6 +1,6 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { z } from "zod";
-import { Prisma, PrismaClient, Role } from "@prisma/client";
+import { Feedback, PrismaClient, Role, Submission } from "@prisma/client";
 import { Clock } from "../lib/clock";
 import {
   NotFoundError,
@@ -11,7 +11,7 @@ import {
   FeedbackRecordedError,
 } from "../errors";
 import { deriveStatus } from "../services/status";
-import { isBeforeCutoff, isLateSave, submissionCutoff } from "../services/rules";
+import { isBeforeCutoff, isLateSave, nextRevisionNumber, submissionCutoff } from "../services/rules";
 
 const submissionSchema = z.object({
   // Trim before the length check so a title of only spaces is rejected (AC-05-04, #34).
@@ -29,6 +29,44 @@ const submissionSchema = z.object({
 const feedbackSchema = z.object({
   text: z.string().trim().min(1).max(4000),
 });
+
+type SubmissionWithRevision = Submission & { currentRevision?: { revisionNumber: number } | null };
+type FeedbackWithRevision = Feedback & { revision?: { revisionNumber: number } | null };
+
+/** Submission payload shared by every endpoint (BR-22 `late`, F-14 `currentRevisionNumber`). */
+function serializeSubmission(submission: SubmissionWithRevision, deadline: Date) {
+  return {
+    id: submission.id,
+    milestoneId: submission.milestoneId,
+    teamId: submission.teamId,
+    title: submission.title,
+    description: submission.description,
+    link: submission.link,
+    firstSubmittedById: submission.firstSubmittedById,
+    firstSubmittedAt: submission.firstSubmittedAt.toISOString(),
+    lastUpdatedById: submission.lastUpdatedById,
+    lastUpdatedAt: submission.lastUpdatedAt.toISOString(),
+    late: isLateSave(deadline, submission.lastUpdatedAt),
+    currentRevisionNumber: submission.currentRevision?.revisionNumber ?? null,
+  };
+}
+
+/** Feedback payload (F-14: `revisionNumber` = the revision that was current when it was recorded, BR-18). */
+function serializeFeedback(feedback: FeedbackWithRevision) {
+  return {
+    id: feedback.id,
+    milestoneId: feedback.milestoneId,
+    teamId: feedback.teamId,
+    submissionId: feedback.submissionId,
+    text: feedback.text,
+    recordedById: feedback.recordedById,
+    recordedAt: feedback.recordedAt.toISOString(),
+    revisionNumber: feedback.revision?.revisionNumber ?? null,
+  };
+}
+
+const withRevision = { currentRevision: { select: { revisionNumber: true } } } as const;
+const withFeedbackRevision = { revision: { select: { revisionNumber: true } } } as const;
 
 export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
   const router = Router();
@@ -79,6 +117,7 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
             teamId,
           },
         },
+        include: withRevision,
       });
 
       const feedback = await prisma.feedback.findUnique({
@@ -88,6 +127,7 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
             teamId,
           },
         },
+        include: withFeedbackRevision,
       });
 
       const status = deriveStatus(
@@ -110,28 +150,8 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
           gracePeriodHours: milestone.gracePeriodHours,
           submissionCutoff: submissionCutoff(milestone.deadline, milestone.gracePeriodHours).toISOString(),
           status,
-          submission: submission
-            ? {
-                id: submission.id,
-                title: submission.title,
-                description: submission.description,
-                link: submission.link,
-                firstSubmittedById: submission.firstSubmittedById,
-                firstSubmittedAt: submission.firstSubmittedAt.toISOString(),
-                lastUpdatedById: submission.lastUpdatedById,
-                lastUpdatedAt: submission.lastUpdatedAt.toISOString(),
-                late: isLateSave(milestone.deadline, submission.lastUpdatedAt),
-              }
-            : null,
-          feedback: feedback
-            ? {
-                id: feedback.id,
-                text: feedback.text,
-                submissionId: feedback.submissionId,
-                recordedById: feedback.recordedById,
-                recordedAt: feedback.recordedAt.toISOString(),
-              }
-            : null,
+          submission: submission ? serializeSubmission(submission, milestone.deadline) : null,
+          feedback: feedback ? serializeFeedback(feedback) : null,
         },
       });
     } catch (err) {
@@ -176,82 +196,78 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
         );
       }
 
-      // BR-02: Upsert current submission (first-submit vs overwrite)
-      const existingSubmission = await prisma.submission.findUnique({
-        where: {
-          milestoneId_teamId: {
-            milestoneId: milestone.id,
-            teamId,
-          },
-        },
-      });
-
       const data = {
         title: parsed.title.trim(),
         description: parsed.description.trim(),
         link: parsed.link.trim(),
       };
 
-      let submission;
-      try {
-        submission = existingSubmission
-          ? await prisma.submission.update({
-              where: { id: existingSubmission.id },
-              data: {
-                ...data,
-                lastUpdatedById: user.id,
-                lastUpdatedAt: now,
-              },
-            })
-          : await prisma.submission.create({
-              data: {
-                milestoneId: milestone.id,
-                teamId,
-                ...data,
-                firstSubmittedById: user.id,
-                firstSubmittedAt: now,
-                lastUpdatedById: user.id,
-                lastUpdatedAt: now,
-              },
-            });
-      } catch (e) {
-        if (
-          e instanceof Prisma.PrismaClientKnownRequestError &&
-          e.code === "P2002"
-        ) {
-          // lost a concurrent first-submit race → treat as an overwrite
-          submission = await prisma.submission.update({
-            where: {
-              milestoneId_teamId: {
-                milestoneId: milestone.id,
-                teamId,
-              },
-            },
-            data: {
+      // BR-02 + F-14 (FR-17): one transaction writes the single current Submission and appends revision #n.
+      const submission = await prisma.$transaction(async (tx) => {
+        // First submit inserts the row; a concurrent or later save hits the unique key and does nothing
+        // (INSERT … ON CONFLICT DO NOTHING — no error, so the transaction stays usable).
+        await tx.submission.createMany({
+          data: [
+            {
+              milestoneId: milestone.id,
+              teamId,
               ...data,
+              firstSubmittedById: user.id,
+              firstSubmittedAt: now,
               lastUpdatedById: user.id,
               lastUpdatedAt: now,
             },
-          });
-        } else {
-          throw e;
+          ],
+          skipDuplicates: true,
+        });
+
+        // Serialize saves of this Submission so revision numbers never collide.
+        const locked = await tx.$queryRaw<{ id: string }[]>`
+          SELECT "id" FROM "Submission"
+          WHERE "milestoneId" = ${milestone.id} AND "teamId" = ${teamId}
+          FOR UPDATE`;
+        const submissionId = locked[0].id;
+
+        // BR-20 re-checked under the lock (Feedback recorded concurrently).
+        const feedbackNow = await tx.feedback.findUnique({
+          where: { milestoneId_teamId: { milestoneId: milestone.id, teamId } },
+        });
+        if (feedbackNow) {
+          throw new FeedbackRecordedError(
+            "Submission cannot be modified after feedback has been recorded"
+          );
         }
-      }
+
+        const latest = await tx.submissionRevision.aggregate({
+          where: { submissionId },
+          _max: { revisionNumber: true },
+        });
+        const revision = await tx.submissionRevision.create({
+          data: {
+            submissionId,
+            revisionNumber: nextRevisionNumber(
+              latest._max.revisionNumber == null ? [] : [latest._max.revisionNumber]
+            ),
+            ...data,
+            authoredById: user.id,
+            authoredAt: now,
+          },
+        });
+
+        return tx.submission.update({
+          where: { id: submissionId },
+          data: {
+            ...data,
+            lastUpdatedById: user.id,
+            lastUpdatedAt: now,
+            currentRevisionId: revision.id,
+          },
+          include: withRevision,
+        });
+      });
 
       return res.status(200).json({
-        submission: {
-          id: submission.id,
-          milestoneId: submission.milestoneId,
-          teamId: submission.teamId,
-          title: submission.title,
-          description: submission.description,
-          link: submission.link,
-          firstSubmittedById: submission.firstSubmittedById,
-          firstSubmittedAt: submission.firstSubmittedAt.toISOString(),
-          lastUpdatedById: submission.lastUpdatedById,
-          lastUpdatedAt: submission.lastUpdatedAt.toISOString(),
-          late: isLateSave(milestone.deadline, submission.lastUpdatedAt),
-        },
+        submission: serializeSubmission(submission, milestone.deadline),
       });
     } catch (err) {
       next(err);
@@ -271,6 +287,7 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
             teamId,
           },
         },
+        include: withRevision,
       });
 
       if (!submission) {
@@ -278,19 +295,46 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
       }
 
       return res.status(200).json({
-        submission: {
-          id: submission.id,
-          milestoneId: submission.milestoneId,
-          teamId: submission.teamId,
-          title: submission.title,
-          description: submission.description,
-          link: submission.link,
-          firstSubmittedById: submission.firstSubmittedById,
-          firstSubmittedAt: submission.firstSubmittedAt.toISOString(),
-          lastUpdatedById: submission.lastUpdatedById,
-          lastUpdatedAt: submission.lastUpdatedAt.toISOString(),
-          late: isLateSave(milestone.deadline, submission.lastUpdatedAt),
+        submission: serializeSubmission(submission, milestone.deadline),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // GET /api/milestones/:id/revisions — immutable numbered revision history, newest first (F-14, FR-17).
+  // There is deliberately no route that modifies or deletes a revision (BR-07 / AC-14-07).
+  router.get("/:id/revisions", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const milestone = await loadMilestoneAndVerifyOwnership(req, req.params.id);
+      const submission = await prisma.submission.findUnique({
+        where: {
+          milestoneId_teamId: { milestoneId: milestone.id, teamId: milestone.project.teamId },
         },
+      });
+      if (!submission) {
+        return res.status(200).json({ revisions: [] });
+      }
+
+      const revisions = await prisma.submissionRevision.findMany({
+        where: { submissionId: submission.id },
+        orderBy: { revisionNumber: "desc" },
+        include: { authoredBy: { select: { name: true } } },
+      });
+
+      return res.status(200).json({
+        revisions: revisions.map((r) => ({
+          id: r.id,
+          revisionNumber: r.revisionNumber,
+          title: r.title,
+          description: r.description,
+          link: r.link,
+          authoredById: r.authoredById,
+          authoredByName: r.authoredBy.name,
+          authoredAt: r.authoredAt.toISOString(),
+          late: isLateSave(milestone.deadline, r.authoredAt),
+          current: r.id === submission.currentRevisionId,
+        })),
       });
     } catch (err) {
       next(err);
@@ -340,28 +384,22 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
         throw new ConflictError("Feedback has already been recorded for this milestone");
       }
 
-      // BR-18: associate feedback with current submissionId
+      // BR-18 (extended by F-14): associate feedback with the current Submission and its current revision
       const feedback = await prisma.feedback.create({
         data: {
           milestoneId: milestone.id,
           teamId,
           submissionId: submission.id,
+          revisionId: submission.currentRevisionId,
           text: parsed.text.trim(),
           recordedById: user.id,
           recordedAt: clock.now(),
         },
+        include: withFeedbackRevision,
       });
 
       return res.status(201).json({
-        feedback: {
-          id: feedback.id,
-          milestoneId: feedback.milestoneId,
-          teamId: feedback.teamId,
-          submissionId: feedback.submissionId,
-          text: feedback.text,
-          recordedById: feedback.recordedById,
-          recordedAt: feedback.recordedAt.toISOString(),
-        },
+        feedback: serializeFeedback(feedback),
       });
     } catch (err) {
       next(err);
@@ -381,6 +419,7 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
             teamId,
           },
         },
+        include: withFeedbackRevision,
       });
 
       if (!feedback) {
@@ -388,15 +427,7 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
       }
 
       return res.status(200).json({
-        feedback: {
-          id: feedback.id,
-          milestoneId: feedback.milestoneId,
-          teamId: feedback.teamId,
-          submissionId: feedback.submissionId,
-          text: feedback.text,
-          recordedById: feedback.recordedById,
-          recordedAt: feedback.recordedAt.toISOString(),
-        },
+        feedback: serializeFeedback(feedback),
       });
     } catch (err) {
       next(err);

@@ -32,6 +32,22 @@ export interface Submission {
   lastUpdatedById?: string;
   lastUpdatedAt: string;
   late: boolean;
+  /** F-14: number of the current revision (null for a legacy row without revisions). */
+  currentRevisionNumber?: number | null;
+}
+
+/** F-14 (FR-17): immutable numbered snapshot of one accepted save. */
+export interface SubmissionRevision {
+  id: string;
+  revisionNumber: number;
+  title: string;
+  description: string;
+  link: string;
+  authoredById: string;
+  authoredByName: string;
+  authoredAt: string;
+  late: boolean;
+  current: boolean;
 }
 
 export interface Feedback {
@@ -42,6 +58,8 @@ export interface Feedback {
   text: string;
   recordedById?: string;
   recordedAt: string;
+  /** F-14 / BR-18: the revision that was current when the Feedback was recorded. */
+  revisionNumber?: number | null;
 }
 
 export interface Milestone {
