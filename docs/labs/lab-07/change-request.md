@@ -60,6 +60,20 @@ Approval: the instructor's Lab 7 announcement removes the instructor/TA approval
 
 The full existing suite (64 tests at `aa27be0`) must pass with **no edits to existing test files**.
 
-## 5. Review before implementation
+## 5. Work split and review
+
+Both students take part and review each other's work. Owners are recorded here before implementation; the actual commits and PR reviews remain the evidence.
+
+| Work | Owner | Reviewer | Issue / PR |
+|---|---|---|---|
+| Change request, contract revision, impact table (Part A) | @FramePongrit | @Beethoven190 | #49, PR #50 |
+| Server: migration M1b, rules, status, routes, RED/GREEN API tests (`tests/api/grace-period.test.ts`) | @FramePongrit | @Beethoven190 | #51, branch `49-lab7-grace-server` |
+| Client UI: grace field, cutoff banner, Late badge (`client/`, spec in `ui-task.md`) | @Beethoven190 | @FramePongrit | #52, branch `49-lab7-grace-ui` |
+| Release PR `sprint-01` → `main`, tag, deployment, post-deployment checks | @FramePongrit | @Beethoven190 | release PR (`Closes #49`) |
+| Metrics, readiness checklist, retrospective, report (Parts C, D) | both | each other | report PDF |
+
+Pair work or help on someone else's branch will be named in the report's contribution table.
+
+## 6. Review before implementation
 
 This contract revision is a docs-only pull request into `sprint-01`; the teammate review is recorded on that PR **before** the test and implementation commits (#49 sequence: contract PR → RED → GREEN).
