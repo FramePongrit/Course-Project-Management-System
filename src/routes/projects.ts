@@ -6,6 +6,17 @@ import { NotFoundError, ForbiddenError, ValidationError, ConflictError } from ".
 import { deriveStatus } from "../services/status";
 import { GRACE_PERIOD_MAX_HOURS, isFutureDeadline, isLateSave, submissionCutoff } from "../services/rules";
 
+const createProjectSchema = z
+  .object({
+    name: z.string().trim().min(1).max(200),
+    description: z.string().max(2000).default(""),
+    teamName: z.string().trim().min(1).max(100).optional(),
+    teamId: z.string().trim().min(1).optional(),
+  })
+  .refine((d) => Boolean(d.teamName) !== Boolean(d.teamId), {
+    message: "Provide exactly one of teamName or teamId",
+  });
+
 const createMilestoneSchema = z.object({
   name: z.string().trim().min(1).max(200),
   description: z.string().max(2000).default(""),
@@ -18,6 +29,75 @@ const createMilestoneSchema = z.object({
 
 export function createProjectsRouter(prisma: PrismaClient, clock: Clock) {
   const router = Router();
+
+  // POST /api/projects — create Project with a new Team or attach to an existing own Team (F-12, FR-08, BR-13)
+  router.post("/", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const user = req.user!;
+      if (user.role !== Role.SUPERVISOR) {
+        throw new ForbiddenError("Only supervisors can create projects");
+      }
+
+      const parsed = createProjectSchema.parse(req.body);
+      const description = parsed.description.trim();
+
+      if (parsed.teamName) {
+        const created = await prisma.$transaction(async (tx) => {
+          const dupTeam = await tx.team.findUnique({ where: { name: parsed.teamName! } });
+          if (dupTeam) {
+            throw new ConflictError("A team with this name already exists");
+          }
+          const team = await tx.team.create({
+            data: { name: parsed.teamName!, supervisorId: user.id },
+          });
+          const project = await tx.project.create({
+            data: { name: parsed.name, description, teamId: team.id },
+          });
+          return { project, team };
+        });
+
+        return res.status(201).json({
+          project: {
+            id: created.project.id,
+            name: created.project.name,
+            description: created.project.description,
+            teamId: created.team.id,
+            teamName: created.team.name,
+          },
+        });
+      }
+
+      // Attach to existing own project-less Team (teamId)
+      const attached = await prisma.$transaction(async (tx) => {
+        const team = await tx.team.findUnique({
+          where: { id: parsed.teamId! },
+          include: { project: true },
+        });
+        if (!team || team.supervisorId !== user.id) {
+          throw new NotFoundError("Team not found");
+        }
+        if (team.project) {
+          throw new ConflictError("This team already has a project");
+        }
+        const project = await tx.project.create({
+          data: { name: parsed.name, description, teamId: team.id },
+        });
+        return { project, team };
+      });
+
+      return res.status(201).json({
+        project: {
+          id: attached.project.id,
+          name: attached.project.name,
+          description: attached.project.description,
+          teamId: attached.team.id,
+          teamName: attached.team.name,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
 
   // GET /api/projects — role-scoped list
   router.get("/", async (req: Request, res: Response, next: NextFunction) => {

@@ -1,4 +1,4 @@
-import { User, ProjectSummary, Milestone, Submission, Feedback, SubmissionRevision, Invitation } from "./types";
+import { User, ProjectSummary, Milestone, Submission, Feedback, SubmissionRevision, Invitation, TeamSummary } from "./types";
 
 export class ApiError extends Error {
   code: string;
@@ -55,8 +55,22 @@ export const api = {
 
   getMe: () => request<User>("/api/me"),
 
-  // Projects
+  // Projects & Teams (F-11, F-12)
   getProjects: () => request<{ projects: ProjectSummary[] }>("/api/projects"),
+
+  createProject: (data: { name: string; description?: string; teamName?: string; teamId?: string }) =>
+    request<{ project: ProjectSummary }>("/api/projects", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  getTeams: () => request<{ teams: TeamSummary[] }>("/api/teams"),
+
+  createTeam: (name: string) =>
+    request<{ team: { id: string; name: string; supervisorId: string; createdAt: string } }>("/api/teams", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
 
   getProject: (id: string) => request<{ project: ProjectSummary }>(`/api/projects/${id}`),
 

@@ -89,6 +89,25 @@ export interface Invitation {
   revokedAt: string | null;
 }
 
+/** F-11: Team member row returned by GET /api/teams. */
+export interface TeamMember {
+  membershipId: string;
+  userId: string;
+  name: string;
+  email: string;
+  studentId: string | null;
+}
+
+/** F-11: Team item returned by GET /api/teams. */
+export interface TeamSummary {
+  id: string;
+  name: string;
+  createdAt: string;
+  locked: boolean;
+  project: { id: string; name: string } | null;
+  members: TeamMember[];
+}
+
 export interface ProjectDetail extends ProjectSummary {
   milestones: Milestone[];
 }
