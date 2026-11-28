@@ -9,7 +9,7 @@ later changes are added as new rows in each revision history, never by rewriting
 | Feature | Contract | Realizes | AC | Tests | Issue | Owner |
 |---------|----------|----------|----|-------|-------|-------|
 | F-09 Supervisor Invitation | [F-09-invitation.md](F-09-invitation.md) | FR-04, FR-05, BR-09, BR-10, BR-11 | AC-09-01…10 | TEST-09-01…10 | [#64](https://github.com/FramePongrit/Course-Project-Management-System/issues/64) | Frame |
-| F-10 Student activation | [F-10-activation.md](F-10-activation.md) | FR-06, BR-09, BR-11, BR-14, BR-15, NFR-03 | AC-10-01…08 | TEST-10-01…08 | [#64](https://github.com/FramePongrit/Course-Project-Management-System/issues/64) | Frame |
+| F-10 Student activation | [F-10-activation.md](F-10-activation.md) | FR-06, BR-09, BR-11, BR-14, BR-15, NFR-03 | AC-10-01…09 | TEST-10-01…09 | [#64](https://github.com/FramePongrit/Course-Project-Management-System/issues/64) | Frame |
 | F-11 Team creation | [F-11-team-creation.md](F-11-team-creation.md) | FR-07, FR-10, BR-13 | AC-11-01…06 | TEST-11-01…06 | [#65](https://github.com/FramePongrit/Course-Project-Management-System/issues/65) | Supanut |
 | F-12 Project + Team creation | [F-12-project-creation.md](F-12-project-creation.md) | FR-08, BR-13 | AC-12-01…07 | TEST-12-01…07 | [#65](https://github.com/FramePongrit/Course-Project-Management-System/issues/65) | Supanut |
 | F-13 Membership management | [F-13-membership.md](F-13-membership.md) | FR-09, BR-12, BR-17 | AC-13-01…06 | TEST-13-01…06 | [#66](https://github.com/FramePongrit/Course-Project-Management-System/issues/66) | Supanut |
@@ -72,3 +72,4 @@ teammate-reviewed PR into `sprint-02`, release PR `sprint-02` → `main`, merge 
 | Version | Date (ICT) | Author | Change |
 |---------|-----------|--------|--------|
 | 0.1 | 2026-11-29 | Frame (with AI assistance), reviewed by Supanut | Sprint 2 contract index, M2 detail, API summary, Sprint 2 DoD. |
+| 0.2 | 2026-11-29 | team | After review of PR #68: F-10 gains AC-10-09/TEST-10-09; F-16 rows gain `gracePeriodHours`. |

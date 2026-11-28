@@ -33,12 +33,12 @@ Supervisor → own data only. Student → 403. Anonymous → 401.
 ### API
 | Method | Path | Success | Errors |
 |--------|------|---------|--------|
-| GET | `/api/board?projectId=&teamId=&status=` (all optional) | `200 { rows: [ { projectId, projectName, teamId, teamName, milestoneId, milestoneName, deadline, submissionCutoff, status, late } ], options: { projects: [ { id, name } ], teams: [ { id, name } ], statuses: [ … 5 values ] } }` | 401; 403; 404 (filter id not own); 422 `VALIDATION` (status) |
+| GET | `/api/board?projectId=&teamId=&status=` (all optional) | `200 { rows: [ { projectId, projectName, teamId, teamName, milestoneId, milestoneName, deadline, gracePeriodHours, submissionCutoff, status, late } ], options: { projects: [ { id, name } ], teams: [ { id, name } ], statuses: [ … 5 values ] } }` | 401; 403; 404 (filter id not own); 422 `VALIDATION` (status) |
 
 ### UI
 New Supervisor page **/board** (header link "Board"): three selects (Project, Team, Status; "All" default)
 that update the query; a table with Project, Team, Milestone (link to the Supervisor Milestone detail),
-Deadline (ICT), Cutoff (when grace > 0), Status badge, Late badge. Empty state "No milestones match these
+Deadline (ICT), Cutoff shown as "Cutoff (+Nh)" from `gracePeriodHours` (when grace > 0), Status badge, Late badge. Empty state "No milestones match these
 filters." Loading and error states.
 
 ### Data
@@ -82,3 +82,4 @@ demonstrated with screenshots for D2; cross-feature consistency test (AC-16-09) 
 | Version | Date (ICT) | Author | Change |
 |---------|-----------|--------|--------|
 | 0.1 | 2026-11-29 | Frame (with AI assistance), reviewed by Supanut | Initial contract (before implementation). |
+| 0.2 | 2026-11-29 | team | **Amended after teammate review of PR #68 (note 1):** each board row also returns `gracePeriodHours`, so the UI renders "Cutoff (+Nh)" like the CR-01 views without diffing timestamps. |

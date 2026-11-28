@@ -54,6 +54,7 @@ Uses `Invitation` (M2), `User`, `Membership` (unchanged; `Membership.userId` uni
 | **AC-10-06** | password of 7 characters / missing token | 422 `VALIDATION`; Invitation still PENDING; no User created |
 | **AC-10-07** | two concurrent activations with the same token | exactly one 200; the other 422; exactly one User and one Membership |
 | **AC-10-08** | a pre-created INVITED account (no password) is invited and activates | same user id becomes ACTIVE with a password; can log in (before activation login → 401) |
+| **AC-10-09** | the Team receives its first Submission after the Invitation was created, then the invitee activates (BR-12) | 409 `MEMBERSHIP_LOCKED`; no User/Membership created; the Invitation stays PENDING |
 
 ## 4. Software Test Specification
 
@@ -67,6 +68,7 @@ Uses `Invitation` (M2), `User`, `Membership` (unchanged; `Membership.userId` uni
 | TEST-10-06 | AC-10-06 | API/DB | pending token | POST short password; POST no token | 422 `VALIDATION`; invitation PENDING; no user |
 | TEST-10-07 | AC-10-07 | API/DB | pending token | `Promise.all` two POSTs | statuses sorted [200, 422]; 1 user, 1 membership |
 | TEST-10-08 | AC-10-08 | API/DB | INVITED user created in test (no hash) | login (401) → invite → activate → login | 401, then 200 with same user id |
+| TEST-10-09 | AC-10-09 | API/DB | invitation to a new Team; a Submission for that Team created afterwards | POST activate | 409 `MEMBERSHIP_LOCKED`; no user; invitation PENDING |
 | TEST-E2E-03 | AC-12-01, AC-09-01, AC-10-01/02 | E2E | Supervisor | create Project+Team → invite → open link → set password → log in | the new student sees the new Project |
 
 ## 5. Definition of Done
@@ -78,3 +80,4 @@ asserted; no plaintext password/token in DB or logs; activation page reachable w
 | Version | Date (ICT) | Author | Change |
 |---------|-----------|--------|--------|
 | 0.1 | 2026-11-29 | Frame (with AI assistance), reviewed by Supanut | Initial contract (before implementation). |
+| 0.2 | 2026-11-29 | team | **Amended after teammate review of PR #68 (note 2):** AC-10-09 / TEST-10-09 cover the BR-12 lock at activation time (rule and error code were already specified). |
