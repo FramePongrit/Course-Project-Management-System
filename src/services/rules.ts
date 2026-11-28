@@ -22,11 +22,12 @@ export function submissionCutoff(deadline: Date | string, graceHours = 0): Date 
 }
 
 /**
- * BR-01: Submission cutoff - rejected when current time >= Milestone deadline.
+ * BR-01 (revised by CR-01): a submission is accepted only while now < submissionCutoff, i.e. strictly before
+ * deadline + grace period. Rejected when now >= cutoff. The grace period defaults to 0, which is exactly the
+ * original rule (now >= deadline).
  */
-export function isBeforeCutoff(deadline: Date | string, now: Date): boolean {
-  const d = new Date(deadline);
-  return now.getTime() < d.getTime();
+export function isBeforeCutoff(deadline: Date | string, now: Date, graceHours = 0): boolean {
+  return now.getTime() < submissionCutoff(deadline, graceHours).getTime();
 }
 
 /**

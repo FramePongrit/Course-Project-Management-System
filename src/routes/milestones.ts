@@ -153,8 +153,8 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
       const parsed = submissionSchema.parse(req.body);
       const now = clock.now();
 
-      // BR-01: reject if cutoff passed
-      if (!isBeforeCutoff(milestone.deadline, now)) {
+      // BR-01 (CR-01): reject at/after the submission cutoff = deadline + grace period
+      if (!isBeforeCutoff(milestone.deadline, now, milestone.gracePeriodHours)) {
         throw new CutoffPassedError("Submission cutoff has passed");
       }
 
