@@ -11,7 +11,7 @@ import {
   FeedbackRecordedError,
 } from "../errors";
 import { deriveStatus } from "../services/status";
-import { isBeforeCutoff } from "../services/rules";
+import { isBeforeCutoff, submissionCutoff } from "../services/rules";
 
 const submissionSchema = z.object({
   // Trim before the length check so a title of only spaces is rejected (AC-05-04, #34).
@@ -106,6 +106,8 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
           name: milestone.name,
           description: milestone.description,
           deadline: milestone.deadline.toISOString(),
+          gracePeriodHours: milestone.gracePeriodHours,
+          submissionCutoff: submissionCutoff(milestone.deadline, milestone.gracePeriodHours).toISOString(),
           status,
           submission: submission
             ? {

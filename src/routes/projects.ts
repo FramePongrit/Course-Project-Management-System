@@ -4,7 +4,7 @@ import { PrismaClient, Role } from "@prisma/client";
 import { Clock } from "../lib/clock";
 import { NotFoundError, ForbiddenError, ValidationError, ConflictError } from "../errors";
 import { deriveStatus } from "../services/status";
-import { isFutureDeadline } from "../services/rules";
+import { GRACE_PERIOD_MAX_HOURS, isFutureDeadline, submissionCutoff } from "../services/rules";
 
 const createMilestoneSchema = z.object({
   name: z.string().trim().min(1).max(200),
@@ -12,6 +12,8 @@ const createMilestoneSchema = z.object({
   deadline: z.string().refine((val) => !isNaN(Date.parse(val)), {
     message: "Invalid date format for deadline",
   }),
+  // BR-21 (CR-01): whole hours 0-72, a JSON number (no string, no null); omitted means 0.
+  gracePeriodHours: z.number().int().min(0).max(GRACE_PERIOD_MAX_HOURS).default(0),
 });
 
 export function createProjectsRouter(prisma: PrismaClient, clock: Clock) {
@@ -149,6 +151,8 @@ export function createProjectsRouter(prisma: PrismaClient, clock: Clock) {
           name: m.name,
           description: m.description,
           deadline: m.deadline.toISOString(),
+          gracePeriodHours: m.gracePeriodHours,
+          submissionCutoff: submissionCutoff(m.deadline, m.gracePeriodHours).toISOString(),
           status,
           submission: submission
             ? {
@@ -237,6 +241,8 @@ export function createProjectsRouter(prisma: PrismaClient, clock: Clock) {
           name: m.name,
           description: m.description,
           deadline: m.deadline.toISOString(),
+          gracePeriodHours: m.gracePeriodHours,
+          submissionCutoff: submissionCutoff(m.deadline, m.gracePeriodHours).toISOString(),
           status,
         };
       });
@@ -271,7 +277,7 @@ export function createProjectsRouter(prisma: PrismaClient, clock: Clock) {
         throw new NotFoundError("Project not found");
       }
 
-      const { name, description, deadline } = createMilestoneSchema.parse(req.body);
+      const { name, description, deadline, gracePeriodHours } = createMilestoneSchema.parse(req.body);
 
       // BR-03: deadline strictly in the future
       if (!isFutureDeadline(deadline, clock.now())) {
@@ -298,6 +304,7 @@ export function createProjectsRouter(prisma: PrismaClient, clock: Clock) {
           name: name.trim(),
           description: description.trim(),
           deadline: new Date(deadline),
+          gracePeriodHours,
           createdById: user.id,
         },
       });
@@ -309,6 +316,8 @@ export function createProjectsRouter(prisma: PrismaClient, clock: Clock) {
           name: milestone.name,
           description: milestone.description,
           deadline: milestone.deadline.toISOString(),
+          gracePeriodHours: milestone.gracePeriodHours,
+          submissionCutoff: submissionCutoff(milestone.deadline, milestone.gracePeriodHours).toISOString(),
           createdById: milestone.createdById,
           createdAt: milestone.createdAt.toISOString(),
         },

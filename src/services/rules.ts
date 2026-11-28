@@ -10,6 +10,17 @@ export function isFutureDeadline(deadline: Date | string, now: Date): boolean {
   return d.getTime() > now.getTime();
 }
 
+/** BR-21 (CR-01): a Milestone's grace period is a whole number of hours between 0 and 72. */
+export const GRACE_PERIOD_MAX_HOURS = 72;
+
+/**
+ * BR-21 (CR-01): submission cutoff = deadline + grace period (whole hours; integer arithmetic on
+ * milliseconds, no floating point). With a grace period of 0 the cutoff is the deadline itself.
+ */
+export function submissionCutoff(deadline: Date | string, graceHours = 0): Date {
+  return new Date(new Date(deadline).getTime() + graceHours * 3_600_000);
+}
+
 /**
  * BR-01: Submission cutoff - rejected when current time >= Milestone deadline.
  */
