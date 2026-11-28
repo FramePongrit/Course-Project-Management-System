@@ -75,6 +75,8 @@ model Milestone {
   name        String
   description String
   deadline    DateTime
+  // CR-01 / BR-21: whole hours (0-72) added to the deadline to form the submission cutoff; 0 = old behavior.
+  gracePeriodHours Int @default(0)
   createdById String
   createdBy   User     @relation("CreatedMilestones", fields: [createdById], references: [id], onDelete: Restrict)
   createdAt   DateTime @default(now())
