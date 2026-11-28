@@ -144,10 +144,10 @@ export const SupervisorTeams: React.FC = () => {
           <p className="subtitle">You have no teams yet.</p>
         </div>
       ) : (
-        <div style={{ display: "grid", gap: "1rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1rem" }}>
           {teams.map((t) => (
             <div key={t.id} className="card" style={{ marginBottom: 0 }}>
-              <div className="card-header">
+              <div className="card-header" style={{ flexWrap: "wrap", gap: "0.75rem" }}>
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
                     <h2 className="user-text" style={{ fontSize: "1.2rem", fontWeight: 700 }}>

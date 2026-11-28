@@ -11,6 +11,7 @@ import { createAuthRouter } from "./routes/auth";
 import { createProjectsRouter } from "./routes/projects";
 import { createTeamsRouter } from "./routes/teams";
 import { createMembershipsRouter } from "./routes/memberships";
+import { createBoardRouter } from "./routes/board";
 import { createMilestonesRouter } from "./routes/milestones";
 import { createInvitationsRouter } from "./routes/invitations";
 import { createActivateRouter } from "./routes/activate";
@@ -94,6 +95,7 @@ export function createApp(options: AppOptions = {}): Express {
   app.use("/api/projects", requireAuth, createProjectsRouter(prisma, clock));
   app.use("/api/teams", requireAuth, createTeamsRouter(prisma));
   app.use("/api/memberships", requireAuth, createMembershipsRouter(prisma));
+  app.use("/api/board", requireAuth, createBoardRouter(prisma, clock));
   app.use("/api/milestones", requireAuth, createMilestonesRouter(prisma, clock));
   app.use("/api/invitations", requireAuth, createInvitationsRouter(prisma, clock, universityEmailDomain));
 

@@ -34,6 +34,7 @@ export const Header: React.FC<HeaderProps> = ({ user, onLogout }) => {
             <nav style={{ display: "flex", gap: "0.75rem", fontSize: "0.9rem" }}>
               <Link to="/projects">Projects</Link>
               <Link to="/teams">Teams</Link>
+              <Link to="/board">Board</Link>
               <Link to="/invitations">Invitations</Link>
             </nav>
           )}
