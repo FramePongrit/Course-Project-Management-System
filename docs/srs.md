@@ -206,7 +206,9 @@ IDs are stable. "Sprint" is the sprint that **implements and verifies** the FR.
 
 Every FR, BR and important NFR is allocated to a feature and sprint in
 [`docs/features.md`](features.md) and verified through [`docs/traceability.md`](traceability.md).
-No baseline requirement is currently uncovered.
+No baseline requirement is uncovered. At Deliverable 2 (`v2.0.0-sprint2`) all Sprint 1 and Sprint 2 FR/BR are
+implemented and verified; FR-22 (Sprint 3) is implemented and verified; FR-13, FR-14, FR-23, the Sprint-3 part of
+BR-08 and NFR-05 are planned and not yet verified (traceability §5).
 
 ---
 ### Revision history
@@ -218,3 +220,4 @@ No baseline requirement is currently uncovered.
 | 0.4 | 2026-11-07 | team | Deepened the Future-directions note: multi-course's real change is the identity model (role/membership move from account to per-course), not extra tables. |
 | 0.5 | 2026-11-28 | team | **CR-01 (#49, Lab 7):** per-Milestone late-submission grace period. FR-11/FR-15 extended; BR-01, BR-05, BR-16 revised to use the submission cutoff; added BR-21 (grace 0–72 h) and BR-22 (Late flag); A-06 note; decision D-10. |
 | 0.6 | 2026-11-29 | team | **D2 contracts (#62):** decisions D-11 (no re-invite of ACTIVE accounts in Sprint 2) and D-12 (revision/Feedback link, derived EXPIRED). No FR/BR text changed. |
+| 0.7 | 2026-11-29 | team (#76) | **Deliverable 2 baseline:** coverage note states implemented/verified vs planned requirements at `v2.0.0-sprint2`. No FR/BR text changed since v0.6. |

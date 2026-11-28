@@ -1,9 +1,10 @@
 # Feature Inventory
-**Product:** Course Project Management System (CPMS) · Baseline for Deliverable 1
+**Product:** Course Project Management System (CPMS) · Current baseline at Deliverable 2 (29 Nov 2026)
 
 Each feature has a stable ID, the requirements it realizes, its dependencies, and the sprint that
-implements and verifies it. Full per-feature engineering contracts for Sprint 1 live in
-[`docs/sprints/sprint-1/`](sprints/sprint-1/). The requirement-level matrix is in
+implements and verifies it. Full per-feature engineering contracts live in
+[`docs/sprints/sprint-1/`](sprints/sprint-1/), [`docs/sprints/sprint-2/`](sprints/sprint-2/) and
+[`docs/sprints/sprint-3/`](sprints/sprint-3/). The requirement-level matrix is in
 [`docs/traceability.md`](traceability.md).
 
 ## Foundation (cross-cutting, established in Sprint 1)
@@ -28,12 +29,12 @@ implements and verifies it. Full per-feature engineering contracts for Sprint 1 
 
 | ID | Feature | Realizes | Depends on | Sprint |
 |----|---------|----------|-----------|:--:|
-| **F-09** | **Supervisor Invitation** — create/revoke a single-use, 48h, university-domain invitation to an assigned Team. | FR-04, FR-05, BR-09, BR-10, BR-11 | F-01, F-02 | 2 |
+| **F-09** | **Supervisor Invitation** — create/list/revoke a single-use, 48h, university-domain invitation to an assigned Team; token stored only as a hash; activation link shown once. | FR-04, FR-05, BR-09, BR-10, BR-11, BR-12 | F-01, F-02 | 2 |
 | **F-10** | **Student account activation** — accept an Invitation: set password, create Membership, account → ACTIVE. | FR-06, BR-11, BR-12, BR-14, BR-15 | F-09 | 2 |
-| **F-11** | **Team creation** — Supervisor creates a Team, auto-assigned to self; unique name. | FR-07, BR-13 | F-01, F-02 | 2 |
-| **F-12** | **Project creation with Team** — Supervisor creates a Project together with a new assigned Team. | FR-08 | F-11 | 2 |
+| **F-11** | **Team creation** — Supervisor creates a Team, auto-assigned to self; unique name; lists own Teams with members and lock state. | FR-07, FR-10, BR-13 | F-01, F-02 | 2 |
+| **F-12** | **Project creation with Team** — Supervisor creates a Project together with a new assigned Team (or for an own Team without a Project). | FR-08, BR-13 | F-11 | 2 |
 | **F-13** | **Membership management** — Supervisor removes a Membership before the Team's first Submission; lock after. | FR-09, BR-12 | F-10 | 2 |
-| **F-14** | **Submission revisions** — each submit/resubmit creates an immutable numbered revision; newest is current. Evolves F-05. | FR-17, BR-18 | F-05 | 2 |
+| **F-14** | **Submission revisions** — each submit/resubmit creates an immutable numbered revision; newest is current; Feedback linked to the current revision. Evolves F-05. Migration M2. | FR-17, BR-18, BR-07, NFR-10 | F-05 | 2 |
 
 ## Sprint 3 — completion, reporting, hardening
 
@@ -52,10 +53,30 @@ implements and verifies it. Full per-feature engineering contracts for Sprint 1 
 | Lab 6 | 22 Nov | Cross-team UAT + defect fix on the released version. |
 | Lab 7 | 29 Nov | One approved change to an **already-implemented** behavior/rule (e.g. a late-submission grace period) + regression. **Candidate changes are deliberately not placed in any sprint backlog**, so Lab 7 changes existing behavior rather than shipping a planned feature. |
 
+## Status at Deliverable 2 (29 Nov 2026)
+
+Status vocabulary: **Planned** (contract only) · **In progress** · **Implemented** (merged) · **Tested** (all AC tests
+executed and passing on a recorded commit) · **Accepted** (released on `main`, deployed, post-deploy checked).
+Per-AC detail: [`traceability.md`](traceability.md).
+
+| Feature | Contract | Issue → PR (author → reviewer) | Status | Release / version |
+|---------|----------|-------------------------------|--------|-------------------|
+| F-01…F-08 | [sprint-1](sprints/sprint-1/) | Sprint 1 (#1, #2 …), CR-01 #49 → #50, #53–#60 | **Accepted** | `v1.0.0-sprint1`, `v1.1.0-lab7`, still green in `v2.0.0-sprint2` |
+| F-09 Invitation | [F-09](sprints/sprint-2/F-09-invitation.md) v0.3 | #64 → #70 (Frame → Supanut) | **Accepted** | `v2.0.0-sprint2` (`ab52ceb`), rev `s87d9c6b4-00012-56k` |
+| F-10 Activation | [F-10](sprints/sprint-2/F-10-activation.md) v0.2 | #64 → #70 (Frame → Supanut) | **Accepted** | `v2.0.0-sprint2` |
+| F-11 Team creation | [F-11](sprints/sprint-2/F-11-team-creation.md) | #65 → #71 (Supanut → Frame) | **Accepted** | `v2.0.0-sprint2` |
+| F-12 Project + Team | [F-12](sprints/sprint-2/F-12-project-creation.md) | #65 → #71 (Supanut → Frame) | **Accepted** | `v2.0.0-sprint2` |
+| F-13 Membership | [F-13](sprints/sprint-2/F-13-membership.md) | #66 → #72 (Supanut → Frame) | **Accepted** (race debt TD-03) | `v2.0.0-sprint2` |
+| F-14 Revisions + M2 | [F-14](sprints/sprint-2/F-14-submission-revisions.md) v0.2 | #63 → #69, #74 (Frame → Supanut) | **Accepted** | `v2.0.0-sprint2` |
+| F-16 Progress board | [F-16](sprints/sprint-3/F-16-progress-board.md) v0.2 | #67 → #73 (Supanut → Frame) | **Accepted** (Sprint 3 workflow for D2) | `v2.0.0-sprint2` |
+| F-15 Milestone edit/delete | [F-15](sprints/sprint-3/F-15-milestone-edit-delete.md) | — | **Planned** | target 6 Dec (Frame) |
+| F-17 Summary/report | [F-17](sprints/sprint-3/F-17-summary-report.md) | — | **Planned** | target 6 Dec (Supanut) |
+| F-R Hardening | [F-R](sprints/sprint-3/F-R-hardening.md) | — | **Planned** (regression runs continuously in CI) | target 10 Dec (both) |
+
 ## Coverage summary
 
-- Every Sprint-1 FR/BR/NFR is realized by F-01…F-08 and verified in Sprint 1 (see traceability).
-- Later-sprint requirements have a feature and a sprint now; their detailed AC/tests are elaborated when their contract is opened.
+- Every Sprint-1 and Sprint-2 FR/BR is realized by F-01…F-14 and verified by executed tests (see traceability).
+- Sprint-3 features have contracts with AC and STS; F-16 is implemented and verified; F-15, F-17, F-R are planned.
 - No baseline requirement is currently uncovered.
 - Approved scope change: **D-08** moved Milestone edit/delete (F-15) from Sprint 2 to Sprint 3.
 
@@ -65,3 +86,4 @@ implements and verifies it. Full per-feature engineering contracts for Sprint 1 
 |---------|-----------|--------|--------|
 | 0.1 | 2026-11-07 | team | Initial feature inventory. |
 | 0.2 | 2026-11-07 | team | F-15 Milestone edit/delete allocated to Sprint 3 (D-08). |
+| 0.3 | 2026-11-29 | team (#76) | **Deliverable 2:** current baseline wording, Sprint 2 feature rows as built, status table per feature (contract, Issue→PR, status, release). |

@@ -4,7 +4,7 @@
 | Feature | Contract | Realizes | AC | Tests | Status at D2 | Owner |
 |---------|----------|----------|----|-------|--------------|-------|
 | F-15 Milestone edit/delete | [F-15-milestone-edit-delete.md](F-15-milestone-edit-delete.md) | FR-13, FR-14, BR-08 | AC-15-01…09 | TEST-15-01…09 | **Planned** | Frame |
-| F-16 Supervisor progress board | [F-16-progress-board.md](F-16-progress-board.md) | FR-22, BR-16, BR-17 | AC-16-01…09 | TEST-16-01…09 | **Implemented & tested for D2** (Issue [#67](https://github.com/FramePongrit/Course-Project-Management-System/issues/67)) | Supanut |
+| F-16 Supervisor progress board | [F-16-progress-board.md](F-16-progress-board.md) | FR-22, BR-16, BR-17 | AC-16-01…09 | TEST-16-01…09 | **Accepted** — Issue [#67](https://github.com/FramePongrit/Course-Project-Management-System/issues/67) → PR #73, released in `v2.0.0-sprint2`, production checks PD-40…43 | Supanut |
 | F-17 Supervisor summary/report | [F-17-summary-report.md](F-17-summary-report.md) | FR-23, BR-16, BR-17 | AC-17-01…06 | TEST-17-01…06 | **Planned** | Supanut |
 | F-R Hardening responsibility | [F-R-hardening.md](F-R-hardening.md) | NFR-01…NFR-10 | AC-R-01…07 | TEST-R-01…07 | **Planned** (partly continuous) | both |
 
@@ -21,3 +21,4 @@ requires one implemented, tested Sprint 3 workflow in the candidate.
 | Version | Date (ICT) | Author | Change |
 |---------|-----------|--------|--------|
 | 0.1 | 2026-11-29 | Frame (with AI assistance), reviewed by Supanut | Sprint 3 contract index and status vocabulary. |
+| 0.2 | 2026-11-29 | team (#76) | F-16 status updated to Accepted (PR #73, `v2.0.0-sprint2`). |
