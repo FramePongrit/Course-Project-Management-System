@@ -4,7 +4,7 @@ import { PrismaClient, Role } from "@prisma/client";
 import { Clock } from "../lib/clock";
 import { NotFoundError, ForbiddenError, ValidationError, ConflictError } from "../errors";
 import { deriveStatus } from "../services/status";
-import { GRACE_PERIOD_MAX_HOURS, isFutureDeadline, submissionCutoff } from "../services/rules";
+import { GRACE_PERIOD_MAX_HOURS, isFutureDeadline, isLateSave, submissionCutoff } from "../services/rules";
 
 const createMilestoneSchema = z.object({
   name: z.string().trim().min(1).max(200),
@@ -162,6 +162,7 @@ export function createProjectsRouter(prisma: PrismaClient, clock: Clock) {
                 link: submission.link,
                 firstSubmittedAt: submission.firstSubmittedAt.toISOString(),
                 lastUpdatedAt: submission.lastUpdatedAt.toISOString(),
+                late: isLateSave(m.deadline, submission.lastUpdatedAt),
               }
             : null,
           feedback: feedback

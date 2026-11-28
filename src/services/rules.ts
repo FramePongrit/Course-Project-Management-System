@@ -22,6 +22,14 @@ export function submissionCutoff(deadline: Date | string, graceHours = 0): Date 
 }
 
 /**
+ * BR-22 (CR-01): a Submission is Late when its most recent save is at or after the Milestone deadline
+ * (not the cutoff). Derived on every read; never stored and never client input.
+ */
+export function isLateSave(deadline: Date | string, lastUpdatedAt: Date | string): boolean {
+  return new Date(lastUpdatedAt).getTime() >= new Date(deadline).getTime();
+}
+
+/**
  * BR-01 (revised by CR-01): a submission is accepted only while now < submissionCutoff, i.e. strictly before
  * deadline + grace period. Rejected when now >= cutoff. The grace period defaults to 0, which is exactly the
  * original rule (now >= deadline).
