@@ -56,7 +56,7 @@ for display and rule evaluation (BR-19).
 
 **Milestone** *(S1)* — deadline-bound expected work for one Project.
 `id` · `projectId` → Project · `name` · `description` · `deadline` (timestamptz) ·
-`createdById` → User(SUPERVISOR) · `createdAt`. **Unique `(projectId, name)`** (BR-04).
+`gracePeriodHours` (int, 0–72, default 0, **CR-01 / BR-21**) · `createdById` → User(SUPERVISOR) · `createdAt`. **Unique `(projectId, name)`** (BR-04). Derived (not stored): `submissionCutoff = deadline + gracePeriodHours`.
 
 **Submission** *(S1)* — the current submission for one Team/Milestone.
 `id` · `milestoneId` → Milestone · `teamId` → Team · `title` · `description` · `link` ·
@@ -102,6 +102,7 @@ Team 1───* Invitation (S2)
 ### 2.4 Database setup, migrations, seed
 
 - **Migrations:** Prisma migrations, committed. Sprint-1 migration **M1** creates User, Team, Membership, Project, Milestone, Submission, Feedback with the constraints above.
+- **M1b (CR-01, Lab 7):** `ALTER TABLE Milestone ADD COLUMN gracePeriodHours INTEGER NOT NULL DEFAULT 0`. Additive: existing Milestones get 0 (behavior unchanged), every historical Submission was saved before its deadline so its derived `late` is false, and rolling back to the previous application image is safe (it ignores the column).
 - **M2 (Sprint 2, documented now):** add `Invitation`; add `SubmissionRevision` and a `Submission.currentRevisionId` pointer; **backfill one revision per existing Submission**. This is additive — no Sprint-1 table is restructured, so Sprint 1's single-record Submission model upgrades to revisions without rework.
 - **Seed (F-03):** one Course offering context; ≥2 Supervisors; several Students; Teams with one Supervisor each; Memberships; one Project per Team; and per Project several Milestones including **two past-deadline Milestones** (A-06) — one with no Submission (→ Missed) and one with a Submission timestamped before its deadline (→ Awaiting Feedback) — plus future-deadline Milestones (→ Open/Submitted/Completed paths). Demo passwords are bcrypt-hashed in seed; their plaintext lives only in the private handoff. Seed is idempotent and reproducible.
 - **Injectable clock:** the app is built by a `createApp({ clock })` factory; production passes the real clock, tests pass a fixed/controllable clock so BR-01 (cutoff) and BR-16 (status) are testable at the API level (NFR-09).
@@ -114,10 +115,10 @@ Team 1───* Invitation (S2)
 |--------|-----|---------|
 | Login | anonymous | email + password → session; redirect by role |
 | Student · Project dashboard | Student | the Student's one Project, its Milestones with status (F-08) |
-| Student · Milestone detail | Student | Submission form (create/overwrite before cutoff), current Submission, Feedback (read) |
+| Student · Milestone detail | Student | Submission form (create/overwrite before the submission cutoff; banner during the grace window, CR-01), current Submission with **Late** badge, Feedback (read) |
 | Supervisor · Projects list | Supervisor | assigned Projects (F-10) |
-| Supervisor · Project detail | Supervisor | Milestones + "Create Milestone" (F-04); each Milestone's status |
-| Supervisor · Milestone detail | Supervisor | read-only Submission, "Record Feedback" (F-06) |
+| Supervisor · Project detail | Supervisor | Milestones + "Create Milestone" incl. grace-period field (F-04); each Milestone's status |
+| Supervisor · Milestone detail | Supervisor | read-only Submission with **Late** badge and cutoff, "Record Feedback" (F-06) |
 | *(S2)* Supervisor · Invitations | Supervisor | create/revoke invitations; **copyable activation links** (audit log) |
 | *(S2)* Activate account | invited | set password via token |
 | *(S3)* Supervisor · Progress board | Supervisor | cross-project filtered board (F-16); summary (F-17) |
@@ -205,3 +206,4 @@ they clarify a decision.
 |---------|-----------|--------|--------|
 | 0.1 | 2026-11-07 | team | Initial System-Level SDS. |
 | 0.2 | 2026-11-07 | team | Added `NO_SUBMISSION`/`FEEDBACK_RECORDED` error codes; seed now has two past-deadline Milestones; documented the `createApp({ clock })` factory. |
+| 0.3 | 2026-11-28 | team | **CR-01 (#49):** `Milestone.gracePeriodHours` + derived `submissionCutoff`; migration M1b; UI screen notes (grace field, banner, Late badge). Role/permission matrix unchanged. |

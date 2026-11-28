@@ -107,7 +107,7 @@ IDs are stable. "Sprint" is the sprint that **implements and verifies** the FR.
 ### Milestones
 | ID | Requirement | Sprint |
 |----|-------------|:--:|
-| FR-11 | A Supervisor creates a Milestone (name, description, future deadline) for a supervised Project. | 1 |
+| FR-11 | A Supervisor creates a Milestone (name, description, future deadline, **optional grace period of 0–72 whole hours, default 0 — CR-01**) for a supervised Project. | 1 |
 | FR-12 | A Team member and the assigned Supervisor view a Project's Milestones. | 1 |
 | FR-13 | A Supervisor edits a Milestone of a supervised Project until the Team's first Submission exists. | 3 |
 | FR-14 | A Supervisor deletes a Milestone of a supervised Project until the Team's first Submission exists. | 3 |
@@ -115,7 +115,7 @@ IDs are stable. "Sprint" is the sprint that **implements and verifies** the FR.
 ### Submissions
 | ID | Requirement | Sprint |
 |----|-------------|:--:|
-| FR-15 | A Student of the owning Team creates or overwrites the Team's Submission (title, description, link) for a Milestone before its deadline. | 1 |
+| FR-15 | A Student of the owning Team creates or overwrites the Team's Submission (title, description, link) for a Milestone before its **submission cutoff** (the deadline plus the Milestone's grace period — CR-01; previously "before its deadline"). | 1 |
 | FR-16 | A Team member views the current Submission; the assigned Supervisor views it read-only. | 1 |
 | FR-17 | A Team member and the assigned Supervisor view the Team's immutable numbered Submission revisions. | 2 |
 
@@ -137,11 +137,11 @@ IDs are stable. "Sprint" is the sprint that **implements and verifies** the FR.
 
 | ID | Rule | Enforced where | Sprint |
 |----|------|----------------|:--:|
-| BR-01 | **Submission cutoff:** the server rejects creating or modifying a Submission when current time ≥ the Milestone deadline. | API + service | 1 |
+| BR-01 | **Submission cutoff:** the server rejects creating or modifying a Submission when current time ≥ the Milestone's **submission cutoff** = deadline + `gracePeriodHours` (BR-21). With a grace period of 0 the cutoff equals the deadline. *(CR-01, v0.5; v0.1–0.4 read "≥ the Milestone deadline".)* | API + service | 1 |
 | BR-02 | A Team has **at most one current Submission per Milestone**. Guaranteed by a DB unique constraint on `(milestone_id, team_id)` and an upsert; last write wins. | DB constraint + service | 1 |
 | BR-03 | A Milestone's deadline must be **in the future at creation**. | API validation | 1 |
 | BR-04 | A Milestone's **name is unique within its Project**. | DB constraint + service | 1 |
-| BR-05 | A **Missed Milestone** (deadline passed with no Submission) cannot receive a Submission or Feedback. | service | 1 |
+| BR-05 | A **Missed Milestone** (submission cutoff passed with no Submission) cannot receive a Submission or Feedback. *(CR-01: "deadline passed" → "submission cutoff passed".)* | service | 1 |
 | BR-06 | **Feedback is single and immutable:** at most one per Team per Milestone; it cannot be edited or deleted after recording. | DB constraint + service | 1 |
 | BR-07 | A **Submission record cannot be deleted.** | no endpoint; service | 1 |
 | BR-08 | A **Milestone is immutable in Sprint 1**; from Sprint 3 (moved from Sprint 2, D-08) it may be edited or deleted **only until the Team's first Submission exists**. | service | 1 / 3 |
@@ -152,11 +152,13 @@ IDs are stable. "Sprint" is the sprint that **implements and verifies** the FR.
 | BR-13 | A **Team name is unique within the Course offering**. | DB constraint | 2 |
 | BR-14 | **Email is unique across accounts; each account has exactly one role.** | DB constraint | 1 |
 | BR-15 | Passwords are stored only as a bcrypt hash; an **INVITED account (no password) cannot log in**. | service | 1 / 2 |
-| BR-16 | Milestone **status derivation**: Open (no Submission, before deadline); Submitted (Submission, no Feedback, before deadline); Awaiting Feedback (Submission, no Feedback, deadline passed); Completed (Feedback exists, any time); Missed (deadline passed, no Submission). | service (derived, never stored as user input) | 1 |
+| BR-16 | Milestone **status derivation**: Open (no Submission, before the submission cutoff); Submitted (Submission, no Feedback, before the cutoff); Awaiting Feedback (Submission, no Feedback, cutoff passed); Completed (Feedback exists, any time); Missed (cutoff passed, no Submission). *(CR-01: "deadline" → "submission cutoff"; no new status value.)* | service (derived, never stored as user input) | 1 |
 | BR-17 | **Ownership/role access:** a Student may access only their own Team's data; a Supervisor only their assigned Teams' data. Enforced on the backend from the server-derived identity, never from client-supplied id or role. | service / middleware | 1 |
 | BR-18 | **Feedback is associated with the current Submission** (its latest revision at the time Feedback is recorded). | service | 1 / 2 |
 | BR-19 | Milestone deadlines are expressed and evaluated in **Asia/Bangkok (ICT)**; all timestamps are stored in UTC. | service | 1 |
-| BR-20 | **A Submission cannot be overwritten once Feedback has been recorded** for that Team's Milestone; the attempt is rejected (409 `FEEDBACK_RECORDED`). Milestone status Completed is therefore final. | service | 1 |
+| BR-20 | **A Submission cannot be overwritten once Feedback has been recorded** for that Team's Milestone; the attempt is rejected (409 `FEEDBACK_RECORDED`). Milestone status Completed is therefore final. This also applies inside the grace window (CR-01). | service | 1 |
+| BR-21 | **Grace period (CR-01):** a Milestone has `gracePeriodHours`, a whole number **0–72**, set only by its assigned Supervisor when the Milestone is created (omitted = 0) and immutable afterwards (BR-08). `submissionCutoff = deadline + gracePeriodHours`. Any other value (negative, > 72, non-integer, non-number, null) is rejected with 422 `VALIDATION` and nothing is persisted. | API validation + service | 1 (CR-01) |
+| BR-22 | **Late flag (CR-01):** a Submission is **Late** when its most recent save (`lastUpdatedAt`) is at or after the Milestone **deadline**. It is derived by the server (never client input), returned with the Submission, and visible to the owning Team and the assigned Supervisor. It carries no score or penalty. | service (derived) | 1 (CR-01) |
 
 ## 6. Non-Functional Requirements (NFR)
 
@@ -180,7 +182,7 @@ IDs are stable. "Sprint" is the sprint that **implements and verifies** the FR.
 - A-03: Each Team has exactly one assigned Supervisor and owns exactly one Project.
 - A-04: A Student belongs to exactly one Team.
 - A-05: The configured university email domain is a single value supplied by configuration (e.g. `UNIVERSITY_EMAIL_DOMAIN`).
-- A-06: Demo/UAT requires **two** seeded past-deadline Milestones (created via seed, not via the future-deadline API, which would reject them): one **with no Submission** (demonstrates Missed) and one **with a Submission timestamped before its deadline** (demonstrates Awaiting Feedback). These states are otherwise unreachable because the API blocks post-deadline submission (BR-01). Tests inject a fixed clock through a `createApp({ clock })` factory so the cutoff and status rules are verifiable at the API level.
+- A-06: Demo/UAT requires **two** seeded past-deadline Milestones (created via seed, not via the future-deadline API, which would reject them): one **with no Submission** (demonstrates Missed) and one **with a Submission timestamped before its deadline** (demonstrates Awaiting Feedback). These states are otherwise unreachable because the API blocks post-cutoff submission (BR-01; the cutoff equals the deadline for seeded Milestones, whose grace period is 0 — CR-01). Tests inject a fixed clock through a `createApp({ clock })` factory so the cutoff and status rules are verifiable at the API level.
 - A-07: All synthetic demo passwords are documented only in a private local handoff, never committed.
 
 ## 8. Design decisions and resolved questions
@@ -196,6 +198,7 @@ IDs are stable. "Sprint" is the sprint that **implements and verifies** the FR.
 | D-07 | Concurrency on first Submission? | Not "conflict detection"; a DB unique constraint on `(milestone_id, team_id)` + upsert prevents two current Submissions. Two concurrent first-submits both succeed and leave exactly one row (BR-02). | advisor review, this SRS |
 | D-08 | Which sprint owns Milestone edit/delete? | **Moved from Sprint 2 to Sprint 3** to relieve the overloaded Sprint-2 / Lab-5 / Lab-6 window; recorded as an approved scope change. | team decision, this baseline |
 | D-09 | Can a Submission change after Feedback (given D-03 allows pre-deadline Feedback)? | **No.** Recording Feedback freezes the Submission; a later overwrite is rejected (409 `FEEDBACK_RECORDED`, BR-20). This preserves the submission/feedback association required by the theme and makes Completed final. | team decision, this baseline |
+| D-10 | Can a Team still submit after the deadline? (CR-01, Lab 7, [#49](https://github.com/FramePongrit/Course-Project-Management-System/issues/49)) | **Yes, but only inside a per-Milestone grace period** (0–72 h, default 0, set at creation). The hard cutoff moves from the deadline to `deadline + grace` (BR-01/05/16, BR-21); submissions saved at/after the deadline are flagged **Late** (BR-22). No new Milestone status, no penalty/score, no per-Team extension, no edit of the grace period before F-15. Feedback still freezes the Submission (BR-20). | team decision, 2026-11-28 (instructor Lab 7 announcement: no TA approval needed) |
 
 ## 9. Coverage note
 
@@ -211,3 +214,4 @@ No baseline requirement is currently uncovered.
 | 0.2 | 2026-11-07 | team | Added BR-20 (Submission frozen after Feedback, D-09); moved Milestone edit/delete to Sprint 3 (D-08); A-06 now requires two past-deadline seeded Milestones + injectable clock. |
 | 0.3 | 2026-11-07 | team | Clarified EX-01 as a permanent single-course exclusion (not "one at a time") and added a Future-directions note (multi-course tenancy, SSO). |
 | 0.4 | 2026-11-07 | team | Deepened the Future-directions note: multi-course's real change is the identity model (role/membership move from account to per-course), not extra tables. |
+| 0.5 | 2026-11-28 | team | **CR-01 (#49, Lab 7):** per-Milestone late-submission grace period. FR-11/FR-15 extended; BR-01, BR-05, BR-16 revised to use the submission cutoff; added BR-21 (grace 0–72 h) and BR-22 (Late flag); A-06 note; decision D-10. |

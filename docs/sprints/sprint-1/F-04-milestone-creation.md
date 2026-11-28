@@ -14,6 +14,8 @@ Sprint 3). Team members and the assigned Supervisor can list a Project's Milesto
 - **BR-19** deadline parsed/stored as an instant (UTC) and evaluated in ICT.
 - **BR-08** no mutation endpoint exists in Sprint 1.
 - Validation: `name` non-empty (≤ 200 chars), `description` ≤ 2000 chars, `deadline` a valid ISO datetime.
+- **BR-21 (CR-01)** optional `gracePeriodHours`: a JSON **number**, integer, **0–72**; omitted → 0. `-1`, `73`, `1.5`, `"24"`, `null` → 422 `VALIDATION`, nothing persisted. Set only here (creator = assigned Supervisor); immutable afterwards (BR-08). BR-03 is unchanged: the **deadline** itself must still be in the future.
+- The response/list/detail also expose `gracePeriodHours` and the derived `submissionCutoff` = `deadline + gracePeriodHours h` (ISO, UTC).
 
 ### Permissions (via F-02)
 - Create: SUPERVISOR assigned to the Project. Student → 403; unassigned Supervisor → 404; anonymous → 401.
@@ -24,16 +26,16 @@ Sprint 3). Team members and the assigned Supervisor can list a Project's Milesto
 ### API
 | Method | Path | Body | Success | Errors |
 |--------|------|------|---------|--------|
-| POST | `/api/projects/:id/milestones` | `{ name, description, deadline }` | `201 { milestone }` | 401; 403 (student); 404 (unassigned/unknown project); 422 VALIDATION (bad body / past deadline, BR-03); 409 CONFLICT (duplicate name, BR-04) |
+| POST | `/api/projects/:id/milestones` | `{ name, description, deadline, gracePeriodHours? }` | `201 { milestone }` (incl. `gracePeriodHours`, `submissionCutoff`) | 401; 403 (student); 404 (unassigned/unknown project); 422 VALIDATION (bad body / past deadline, BR-03 / invalid `gracePeriodHours`, BR-21); 409 CONFLICT (duplicate name, BR-04) |
 | GET | `/api/projects/:id/milestones` | — | `200 { milestones: [...] }` (each with derived status, F-07) | 401; 404 (not own/assigned) |
 | GET | `/api/milestones/:id` | — | `200 { milestone }` | 401; 404 |
 
 ### UI
-- Supervisor Project detail: "Create Milestone" form (name, description, deadline picker shown in ICT); inline 422/409 errors; list of existing Milestones with status.
+- Supervisor Project detail: "Create Milestone" form (name, description, deadline picker shown in ICT, **"Grace period (hours, 0–72)" number field, default 0**); inline 422/409 errors; list of existing Milestones with status (the submission cutoff is shown next to the deadline when the grace period is > 0).
 - Student dashboard lists Milestones read-only (no create control).
 
 ### Data
-`Milestone` (M1). Unique `(projectId, name)`. No further migration.
+`Milestone` (M1). Unique `(projectId, name)`. **CR-01 adds migration M1b:** `Milestone.gracePeriodHours INT NOT NULL DEFAULT 0` (additive; existing rows get 0 so their behavior is unchanged; an older application image ignores the column, so rollback is safe).
 
 ## 3. Acceptance Criteria
 
@@ -45,6 +47,9 @@ Sprint 3). Team members and the assigned Supervisor can list a Project's Milesto
 | **AC-04-04** | a Student attempts to create a Milestone | 403 |
 | **AC-04-05** | a Supervisor creates for a non-assigned Project | 404 |
 | **AC-04-06** | no Sprint-1 endpoint mutates/deletes a Milestone (BR-08) | PUT/PATCH/DELETE on a milestone → 404/405 (route absent) |
+| **AC-04-07** *(CR-01)* | assigned Supervisor posts a valid Milestone with `gracePeriodHours: 24` | 201; GET returns `gracePeriodHours: 24` and `submissionCutoff = deadline + 24 h` |
+| **AC-04-08** *(CR-01)* | `gracePeriodHours` omitted | 201; `gracePeriodHours: 0`, `submissionCutoff = deadline` |
+| **AC-04-09** *(CR-01)* | `gracePeriodHours` is `-1`, `73`, `1.5`, `"24"` or `null` (BR-21) | 422 `VALIDATION`; nothing persisted |
 
 ## 4. Software Test Specification
 
@@ -56,6 +61,9 @@ Sprint 3). Team members and the assigned Supervisor can list a Project's Milesto
 | TEST-04-04 | AC-04-04 | API | student session | POST milestone | 403 |
 | TEST-04-05 | AC-04-05 | API | supervisor not assigned | POST milestone to that project | 404 |
 | TEST-04-06 | AC-04-06 | API | any session | PATCH/DELETE milestone | route absent (404/405) |
+| TEST-04-07 *(CR-01)* | AC-04-07 | API | assigned supervisor session | POST valid milestone with `gracePeriodHours: 24`; then GET | 201; GET shows `gracePeriodHours = 24`, `submissionCutoff = deadline + 24 h` |
+| TEST-04-08 *(CR-01)* | AC-04-08 | API | assigned supervisor session | POST valid milestone without `gracePeriodHours` | 201; `gracePeriodHours = 0`, `submissionCutoff = deadline` |
+| TEST-04-09 *(CR-01)* | AC-04-09 | API/DB | assigned supervisor session | POST with each of `-1`, `73`, `1.5`, `"24"`, `null` | 422 each; no row created for the name |
 
 ## 5. Definition of Done
 Product DoD + : future-deadline rule has a unit test with a fixed clock (BR-03/BR-19); duplicate-name
@@ -67,3 +75,4 @@ forbidden role/ownership covered (reuse F-02 cases). TDD red→green for BR-03 a
 | Version | Date (ICT) | Author | Change |
 |---------|-----------|--------|--------|
 | 0.1 | 2026-11-07 | team | Initial contract. Milestone edit/delete deferred to Sprint 3 (F-15, D-08). |
+| 0.2 | 2026-11-28 | team | **CR-01 (#49):** optional `gracePeriodHours` (BR-21), `submissionCutoff` in responses, UI field, migration M1b, AC-04-07..09 / TEST-04-07..09. |
