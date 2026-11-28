@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { api, ApiError } from "../api";
 import { Milestone } from "../types";
 import { StatusBadge } from "../components/StatusBadge";
+import { RevisionHistory } from "../components/RevisionHistory";
 import { LateBadge } from "../components/LateBadge";
 
 export const SupervisorMilestoneDetail: React.FC = () => {
@@ -189,6 +190,7 @@ export const SupervisorMilestoneDetail: React.FC = () => {
             <p className="user-text" style={{ whiteSpace: "pre-wrap", fontSize: "1rem" }}>{milestone.feedback.text}</p>
             <div style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginTop: "0.75rem" }}>
               Recorded at: {formatICT(milestone.feedback.recordedAt)}
+              {milestone.feedback.revisionNumber != null && <> · Feedback on revision #{milestone.feedback.revisionNumber}</>}
             </div>
           </div>
         ) : !milestone.submission ? (
@@ -224,6 +226,8 @@ export const SupervisorMilestoneDetail: React.FC = () => {
           </form>
         )}
       </div>
+
+      <RevisionHistory milestoneId={milestone.id} refreshKey={milestone.submission?.lastUpdatedAt} />
     </div>
   );
 };

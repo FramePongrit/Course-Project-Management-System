@@ -45,3 +45,11 @@ export function isSubmissionFrozen(hasFeedback: boolean): boolean {
   return hasFeedback;
 }
 
+
+/**
+ * FR-17 / BR-18 (F-14): the next SubmissionRevision number is the highest existing number + 1, starting at 1.
+ * Callers hold a row lock on the Submission so two saves never compute the same number.
+ */
+export function nextRevisionNumber(existing: number[]): number {
+  return existing.length === 0 ? 1 : Math.max(...existing) + 1;
+}

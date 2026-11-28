@@ -72,6 +72,7 @@ backfill revision #1 for each existing Submission and link existing Feedback. Ad
 | **AC-14-03** | a save is rejected (invalid link, cutoff passed, or Feedback already recorded) | the error of F-05; the number of revisions is unchanged |
 | **AC-14-04** | two concurrent first-submits for one (Milestone, Team) | both 200; exactly one Submission; revisions are exactly {#1, #2} |
 | **AC-14-05** | the assigned Supervisor records Feedback after revision #2 | 201; Feedback `revisionNumber = 2`; GET feedback returns the same |
+| **AC-14-05b** | the Supervisor records Feedback **while** a member saves (race) | Feedback links to the revision that is current after both finish; a save that loses to the Feedback gets 409 `FEEDBACK_RECORDED` |
 | **AC-14-06** | assigned Supervisor / other-team Student / other Supervisor / anonymous read the history | 200 / 404 / 404 / 401 |
 | **AC-14-07** | any attempt to modify or delete a revision (`PUT`/`DELETE /api/milestones/:id/revisions/1`) | 404 (no route); revision unchanged |
 | **AC-14-08** | a save inside the grace window (after the deadline, before the cutoff) | the new revision has `late: true`; earlier pre-deadline revisions stay `late: false` |
@@ -86,6 +87,7 @@ backfill revision #1 for each existing Submission and link existing Feedback. Ad
 | TEST-14-03 | AC-14-03 | API/DB | Milestone with 1 revision | PUT bad link; clock ≥ cutoff PUT; Feedback then PUT | 422 / 422 `CUTOFF_PASSED` / 409; revision count stays 1 (then 1) |
 | TEST-14-04 | AC-14-04 | API/DB | fresh Milestone | two concurrent PUTs (Alice, Bob) | both 200; 1 Submission row; revision numbers sorted = [1, 2] |
 | TEST-14-05 | AC-14-05 | API/DB | Milestone with revisions #1, #2 | supervisor POST feedback; GET feedback | `revisionNumber = 2` in both |
+| TEST-14-05b | AC-14-05b | API/DB | 15× fresh Milestone with revision #1 | `Promise.all([Bob PUT, Supervisor POST feedback])` | feedback 201; save 200 or 409; `feedback.revisionNumber = submission.currentRevisionNumber` |
 | TEST-14-06 | AC-14-06 | API | Milestone of Team Alpha with a revision | GET revisions as Prof. Somchai, Charlie, Dr. Ann, no cookie | 200, 404, 404, 401 |
 | TEST-14-07 | AC-14-07 | API | revision #1 exists | PUT / DELETE `/revisions/1` | 404; GET history unchanged |
 | TEST-14-08 | AC-14-08 | API/DB | Milestone with grace 24 h; save at `D − 1 ms`, save at `D` | GET revisions | #1 `late: false`, #2 `late: true` |
@@ -103,3 +105,4 @@ green; UI history visible on both detail pages.
 | Version | Date (ICT) | Author | Change |
 |---------|-----------|--------|--------|
 | 0.1 | 2026-11-29 | Frame (with AI assistance), reviewed by Supanut | Initial contract (before implementation). |
+| 0.2 | 2026-11-29 | team | **Amended after teammate review of PR #69:** AC-14-05b / TEST-14-05b — Feedback recorded concurrently with a save must link to the final current revision; POST feedback takes the Submission row lock. Reproduced RED before the fix. |

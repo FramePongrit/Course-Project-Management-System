@@ -55,7 +55,10 @@ describe("Issue #34 whitespace-only required fields are rejected (AC-05-04, NFR-
   });
 
   it("TEST-34-02: whitespace-only milestone name -> 422 and nothing persisted (F-04)", async () => {
-    const before = await prisma.milestone.count({ where: { projectId } });
+    // Count only rows this request could have created (blank or space-only name). Counting every milestone
+    // of the shared project raced with other test files that create milestones in parallel (flaky).
+    const blankNamed = { projectId, name: { in: ["", "   "] } };
+    const before = await prisma.milestone.count({ where: blankNamed });
 
     const res = await request(app)
       .post(`/api/projects/${projectId}/milestones`)
@@ -63,7 +66,7 @@ describe("Issue #34 whitespace-only required fields are rejected (AC-05-04, NFR-
       .send({ name: "   ", description: "", deadline: "2026-11-25T10:00:00.000Z" });
 
     expect(res.status).toBe(422);
-    expect(await prisma.milestone.count({ where: { projectId } })).toBe(before);
+    expect(await prisma.milestone.count({ where: blankNamed })).toBe(before);
   });
 
   it("TEST-34-03: whitespace-only feedback text -> 422 and nothing persisted (F-06)", async () => {

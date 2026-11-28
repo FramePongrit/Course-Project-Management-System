@@ -4,6 +4,7 @@ import { api, ApiError } from "../api";
 import { Milestone } from "../types";
 import { StatusBadge } from "../components/StatusBadge";
 import { LateBadge } from "../components/LateBadge";
+import { RevisionHistory } from "../components/RevisionHistory";
 
 export const StudentMilestoneDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -137,6 +138,7 @@ export const StudentMilestoneDetail: React.FC = () => {
           <p className="user-text" style={{ whiteSpace: "pre-wrap", marginBottom: "0.75rem" }}>{milestone.feedback.text}</p>
           <div style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
             Recorded at: {formatICT(milestone.feedback.recordedAt)}
+            {milestone.feedback.revisionNumber != null && <> · Feedback on revision #{milestone.feedback.revisionNumber}</>}
           </div>
         </div>
       )}
@@ -254,6 +256,8 @@ export const StudentMilestoneDetail: React.FC = () => {
           )}
         </form>
       </div>
+
+      <RevisionHistory milestoneId={milestone.id} refreshKey={milestone.submission?.lastUpdatedAt} />
     </div>
   );
 };
