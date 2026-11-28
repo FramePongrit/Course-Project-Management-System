@@ -11,7 +11,7 @@ import {
   FeedbackRecordedError,
 } from "../errors";
 import { deriveStatus } from "../services/status";
-import { isBeforeCutoff, submissionCutoff } from "../services/rules";
+import { isBeforeCutoff, isLateSave, submissionCutoff } from "../services/rules";
 
 const submissionSchema = z.object({
   // Trim before the length check so a title of only spaces is rejected (AC-05-04, #34).
@@ -120,6 +120,7 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
                 firstSubmittedAt: submission.firstSubmittedAt.toISOString(),
                 lastUpdatedById: submission.lastUpdatedById,
                 lastUpdatedAt: submission.lastUpdatedAt.toISOString(),
+                late: isLateSave(milestone.deadline, submission.lastUpdatedAt),
               }
             : null,
           feedback: feedback
@@ -249,6 +250,7 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
           firstSubmittedAt: submission.firstSubmittedAt.toISOString(),
           lastUpdatedById: submission.lastUpdatedById,
           lastUpdatedAt: submission.lastUpdatedAt.toISOString(),
+          late: isLateSave(milestone.deadline, submission.lastUpdatedAt),
         },
       });
     } catch (err) {
@@ -287,6 +289,7 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
           firstSubmittedAt: submission.firstSubmittedAt.toISOString(),
           lastUpdatedById: submission.lastUpdatedById,
           lastUpdatedAt: submission.lastUpdatedAt.toISOString(),
+          late: isLateSave(milestone.deadline, submission.lastUpdatedAt),
         },
       });
     } catch (err) {

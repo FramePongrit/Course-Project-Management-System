@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { submissionCutoff, isBeforeCutoff, GRACE_PERIOD_MAX_HOURS } from "../../src/services/rules";
+import { submissionCutoff, isBeforeCutoff, isLateSave, GRACE_PERIOD_MAX_HOURS } from "../../src/services/rules";
 
 describe("CR-01 grace-period domain rules (BR-21) — unit", () => {
   const deadline = "2026-12-02T00:00:00.000Z";
@@ -28,5 +28,12 @@ describe("CR-01 grace-period domain rules (BR-21) — unit", () => {
       expect(isBeforeCutoff(deadline, new Date(d - 1), grace)).toBe(true);
       expect(isBeforeCutoff(deadline, new Date(d), grace)).toBe(false);
     }
+  });
+
+  it("isLateSave (BR-22): late exactly from the deadline, measured against the deadline and not the cutoff", () => {
+    const d = new Date(deadline).getTime();
+    expect(isLateSave(deadline, new Date(d - 1))).toBe(false);
+    expect(isLateSave(deadline, new Date(d))).toBe(true);
+    expect(isLateSave(deadline, new Date(d + 23 * 3_600_000))).toBe(true);
   });
 });
