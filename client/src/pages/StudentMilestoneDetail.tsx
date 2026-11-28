@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { api, ApiError } from "../api";
 import { Milestone } from "../types";
 import { StatusBadge } from "../components/StatusBadge";
+import { LateBadge } from "../components/LateBadge";
 
 export const StudentMilestoneDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -222,8 +223,19 @@ export const StudentMilestoneDetail: React.FC = () => {
           </div>
 
           {milestone.submission && (
-            <div style={{ fontSize: "0.85rem", color: "var(--text-muted)", marginBottom: "1rem" }}>
-              Last saved: {formatICT(milestone.submission.lastUpdatedAt)}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "0.5rem",
+                flexWrap: "wrap",
+                fontSize: "0.85rem",
+                color: "var(--text-muted)",
+                marginBottom: "1rem",
+              }}
+            >
+              <span>Last saved: {formatICT(milestone.submission.lastUpdatedAt)}</span>
+              {(milestone.submission.late ?? false) && <LateBadge />}
             </div>
           )}
 
