@@ -93,6 +93,26 @@ describe("F-09 Invitation API", () => {
     expect(act.body.error.code).toBe("INVITATION_INVALID");
   });
 
+  it("TEST-09-06b (AC-09-06b, PR #70 review): re-inviting after the earlier invitation expired keeps it EXPIRED in the audit log", async () => {
+    clock.setTime(T);
+    const { team } = await env.makeTeam("reinvite-expired");
+    const email = env.email("reexp");
+    const first = await env.invite({ email, name: "Re", teamId: team.id });
+    expect(first.status).toBe(201);
+
+    clock.setTime(new Date(T.getTime() + 48 * HOUR));
+    const second = await env.invite({ email, name: "Re", teamId: team.id });
+    expect(second.status).toBe(201);
+
+    const listed = (await env.list(cookies.sup, team.id)).body.invitations as { id: string; status: string }[];
+    const byId = Object.fromEntries(listed.map((i) => [i.id, i.status]));
+    expect(byId[first.body.invitation.id]).toBe("EXPIRED");
+    expect(byId[second.body.invitation.id]).toBe("PENDING");
+    const old = await env.prisma.invitation.findUniqueOrThrow({ where: { id: first.body.invitation.id } });
+    expect(old.revokedAt).toBeNull();
+    clock.setTime(T);
+  });
+
   it("TEST-09-07 (AC-09-07): revoke a pending invitation; revoking again -> 409 INVITATION_NOT_PENDING", async () => {
     clock.setTime(T);
     const { team } = await env.makeTeam("revoke");
