@@ -41,7 +41,7 @@ The named and briefly described course work owned by exactly one Team and superv
 _Avoid_: Team, repository
 
 **Milestone**:
-A named, described, deadline-bound piece of expected work that a Supervisor creates for exactly one supervised Project. Its name is unique within that Project. It is visible only to the owning Team's members and assigned Supervisor. Its deadline is in the future at creation, is expressed and evaluated in Asia/Bangkok (ICT), and is the cutoff for creating or changing that Team's Submission. Sprint 1 Milestones are immutable after creation; Sprint 3 permits editing or deletion only until the first Submission exists (moved from Sprint 2 — see decision D-08). Milestones are not shared across Projects.
+A named, described, deadline-bound piece of expected work that a Supervisor creates for exactly one supervised Project. Its name is unique within that Project. It is visible only to the owning Team's members and assigned Supervisor. Its deadline is in the future at creation, is expressed and evaluated in Asia/Bangkok (ICT), and, together with the Milestone's Grace period, determines the Submission cutoff. Sprint 1 Milestones are immutable after creation; Sprint 3 permits editing or deletion only until the first Submission exists (moved from Sprint 2 — see decision D-08). Milestones are not shared across Projects.
 _Avoid_: Title, assignment, task
 
 **Submission**:
@@ -53,15 +53,23 @@ An immutable numbered snapshot created each time a Team submits or resubmits tit
 _Avoid_: Overwrite, draft
 
 **Submission cutoff**:
-The rule that the server rejects creation or modification of a Submission when the current time is equal to or later than its Milestone deadline.
-_Avoid_: Late-submission allowance
+The rule that the server rejects creation or modification of a Submission when the current time is equal to or later than the Milestone's deadline plus its Grace period (so equal to the deadline when the Grace period is 0).
+_Avoid_: Deadline (as a synonym), open-ended late allowance
+
+**Grace period**:
+A whole number of hours, 0 to 72, that the assigned Supervisor sets when creating a Milestone (default 0, immutable afterwards). It extends the Submission cutoff beyond the deadline. A Submission saved at or after the deadline but before the cutoff is accepted and marked Late. Not a penalty, score, or per-Team extension.
+_Avoid_: Extension, late allowance
+
+**Late (Submission)**:
+A system-derived flag, true when the Submission's most recent save is at or after the Milestone deadline. Visible to the owning Team and the assigned Supervisor; it is not a Milestone status.
+_Avoid_: Overdue, penalty
 
 **Missed Milestone**:
-A Milestone whose deadline has passed without a Submission. It cannot receive a late Submission or Feedback in Sprint 1.
+A Milestone whose Submission cutoff has passed without a Submission. It cannot receive a Submission or Feedback in Sprint 1. (During the Grace period the Milestone is not yet Missed.)
 _Avoid_: Late submission, overdue submission
 
 **Milestone status**:
-A system-derived progress state: Open when no Submission exists and the deadline has not passed; Submitted when a Submission exists, no Feedback exists, and the deadline has not passed; Awaiting Feedback when a Submission exists, no Feedback exists, and the deadline has passed; Completed once Feedback exists (which may be recorded before or after the deadline); or Missed when the deadline has passed and no Submission exists. Users do not set this state directly.
+A system-derived progress state: Open when no Submission exists and the Submission cutoff has not passed; Submitted when a Submission exists, no Feedback exists, and the cutoff has not passed; Awaiting Feedback when a Submission exists, no Feedback exists, and the cutoff has passed; Completed once Feedback exists (which may be recorded before or after the deadline); or Missed when the cutoff has passed and no Submission exists. Users do not set this state directly.
 _Avoid_: User-selected status, workflow state
 
 **Progress**:
