@@ -137,7 +137,7 @@ export const SupervisorMilestoneDetail: React.FC = () => {
         {!milestone.submission ? (
           <div className="alert alert-info">
             {milestone.status === "Missed"
-              ? "This milestone has passed its deadline with no submission (Missed)."
+              ? "This milestone has passed its submission cutoff with no submission (Missed)."
               : "No submission has been uploaded by the student team yet."}
           </div>
         ) : (
