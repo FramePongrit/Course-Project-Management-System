@@ -7,8 +7,12 @@ import { LoginPage } from "./pages/LoginPage";
 import { StudentDashboard } from "./pages/StudentDashboard";
 import { StudentMilestoneDetail } from "./pages/StudentMilestoneDetail";
 import { SupervisorProjects } from "./pages/SupervisorProjects";
+import { SupervisorTeams } from "./pages/SupervisorTeams";
+import { SupervisorBoard } from "./pages/SupervisorBoard";
 import { SupervisorProjectDetail } from "./pages/SupervisorProjectDetail";
 import { SupervisorMilestoneDetail } from "./pages/SupervisorMilestoneDetail";
+import { SupervisorInvitations } from "./pages/SupervisorInvitations";
+import { ActivatePage } from "./pages/ActivatePage";
 
 export const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
@@ -116,6 +120,51 @@ export const App: React.FC = () => {
                   <Navigate to="/login" replace />
                 ) : user.role === "SUPERVISOR" ? (
                   <SupervisorMilestoneDetail />
+                ) : (
+                  <Navigate to="/dashboard" replace />
+                )
+              }
+            />
+
+            {/* F-10: public activation page (the token in the link is the credential) */}
+            <Route path="/activate" element={<ActivatePage />} />
+
+            {/* F-11: supervisor teams */}
+            <Route
+              path="/teams"
+              element={
+                !user ? (
+                  <Navigate to="/login" replace />
+                ) : user.role === "SUPERVISOR" ? (
+                  <SupervisorTeams />
+                ) : (
+                  <Navigate to="/dashboard" replace />
+                )
+              }
+            />
+
+            {/* F-16: supervisor progress board */}
+            <Route
+              path="/board"
+              element={
+                !user ? (
+                  <Navigate to="/login" replace />
+                ) : user.role === "SUPERVISOR" ? (
+                  <SupervisorBoard />
+                ) : (
+                  <Navigate to="/dashboard" replace />
+                )
+              }
+            />
+
+            {/* F-09: supervisor invitations */}
+            <Route
+              path="/invitations"
+              element={
+                !user ? (
+                  <Navigate to="/login" replace />
+                ) : user.role === "SUPERVISOR" ? (
+                  <SupervisorInvitations />
                 ) : (
                   <Navigate to="/dashboard" replace />
                 )

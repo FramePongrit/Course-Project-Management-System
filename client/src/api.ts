@@ -1,4 +1,4 @@
-import { User, ProjectSummary, Milestone, Submission, Feedback } from "./types";
+import { User, ProjectSummary, Milestone, Submission, Feedback, SubmissionRevision, Invitation, TeamSummary, BoardResponse } from "./types";
 
 export class ApiError extends Error {
   code: string;
@@ -55,8 +55,38 @@ export const api = {
 
   getMe: () => request<User>("/api/me"),
 
-  // Projects
+  // Projects & Teams (F-11, F-12)
   getProjects: () => request<{ projects: ProjectSummary[] }>("/api/projects"),
+
+  createProject: (data: { name: string; description?: string; teamName?: string; teamId?: string }) =>
+    request<{ project: ProjectSummary }>("/api/projects", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  getTeams: () => request<{ teams: TeamSummary[] }>("/api/teams"),
+
+  createTeam: (name: string) =>
+    request<{ team: { id: string; name: string; supervisorId: string; createdAt: string } }>("/api/teams", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
+
+  // Memberships (F-13)
+  removeMembership: (id: string) =>
+    request<void>(`/api/memberships/${id}`, {
+      method: "DELETE",
+    }),
+
+  // Progress Board (F-16)
+  getBoard: (filters?: { projectId?: string; teamId?: string; status?: string }) => {
+    const params = new URLSearchParams();
+    if (filters?.projectId) params.set("projectId", filters.projectId);
+    if (filters?.teamId) params.set("teamId", filters.teamId);
+    if (filters?.status) params.set("status", filters.status);
+    const qs = params.toString();
+    return request<BoardResponse>(`/api/board${qs ? `?${qs}` : ""}`);
+  },
 
   getProject: (id: string) => request<{ project: ProjectSummary }>(`/api/projects/${id}`),
 
@@ -82,6 +112,28 @@ export const api = {
     request<{ submission: Submission }>(`/api/milestones/${milestoneId}/submission`, {
       method: "PUT",
       body: JSON.stringify(data),
+    }),
+
+  getRevisions: (milestoneId: string) =>
+    request<{ revisions: SubmissionRevision[] }>(`/api/milestones/${milestoneId}/revisions`),
+
+  // Invitations (F-09) and activation (F-10)
+  getInvitations: (teamId?: string) =>
+    request<{ invitations: Invitation[] }>(`/api/invitations${teamId ? `?teamId=${encodeURIComponent(teamId)}` : ""}`),
+
+  createInvitation: (data: { email: string; name: string; teamId: string }) =>
+    request<{ invitation: Invitation; activationPath: string }>("/api/invitations", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  revokeInvitation: (id: string) =>
+    request<{ invitation: Invitation }>(`/api/invitations/${id}`, { method: "DELETE" }),
+
+  activate: (token: string, password: string) =>
+    request<{ user: User; teamId: string }>("/api/activate", {
+      method: "POST",
+      body: JSON.stringify({ token, password }),
     }),
 
   getFeedback: (milestoneId: string) =>

@@ -1,4 +1,5 @@
 import { submissionCutoff } from "./rules";
+import { ValidationError } from "../errors";
 
 export type MilestoneStatus =
   | "Open"
@@ -6,6 +7,42 @@ export type MilestoneStatus =
   | "Awaiting Feedback"
   | "Completed"
   | "Missed";
+
+export const MILESTONE_STATUSES: readonly MilestoneStatus[] = [
+  "Open",
+  "Submitted",
+  "Awaiting Feedback",
+  "Completed",
+  "Missed",
+] as const;
+
+/** F-16 (AC-16-04, AC-16-06): validate optional status query parameter against the exact 5 statuses. */
+export function parseBoardStatus(raw?: string): MilestoneStatus | undefined {
+  if (raw === undefined || raw === "") {
+    return undefined;
+  }
+  if ((MILESTONE_STATUSES as readonly string[]).includes(raw)) {
+    return raw as MilestoneStatus;
+  }
+  throw new ValidationError(
+    `Invalid status filter "${raw}". Expected one of: ${MILESTONE_STATUSES.join(", ")}`
+  );
+}
+
+/** F-16 (AC-16-02..05): filter board rows using AND semantics across optional projectId, teamId, status. */
+export function filterBoardRows<
+  T extends { projectId: string; teamId: string; status: MilestoneStatus }
+>(
+  rows: T[],
+  filters: { projectId?: string; teamId?: string; status?: MilestoneStatus }
+): T[] {
+  return rows.filter((row) => {
+    if (filters.projectId && row.projectId !== filters.projectId) return false;
+    if (filters.teamId && row.teamId !== filters.teamId) return false;
+    if (filters.status && row.status !== filters.status) return false;
+    return true;
+  });
+}
 
 export interface StatusDerivationInput {
   hasSubmission: boolean;

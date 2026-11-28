@@ -117,11 +117,13 @@ test.describe("Sprint 1 UI / E2E Critical Journeys", () => {
     await expect(milestoneRow.locator(".status-badge")).toHaveText("Submitted");
     await milestoneRow.locator("a", { hasText: "Inspect / Feedback" }).click();
 
-    // Verify Student Submission is visible read-only
-    await expect(page.getByText("E2E Verified Submission v1")).toBeVisible();
+    // Verify Student Submission is visible read-only (scoped to the submission card: since F-14 the
+    // same title also appears in the Revision history card)
+    const submissionCard = page.locator(".card", { hasText: "Student Submission (Read-Only)" });
+    await expect(submissionCard.getByText("E2E Verified Submission v1")).toBeVisible();
 
     // Artifact link ends with a real arrow, never a raw HTML entity (Issue #25)
-    const artifactLink = page.locator('a[target="_blank"]', {
+    const artifactLink = submissionCard.locator('a[target="_blank"]', {
       hasText: "https://github.com/FramePongrit/Course-Project-Management-System",
     });
     await expect(artifactLink).toContainText("↗");

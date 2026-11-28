@@ -9,7 +9,13 @@ import { createAuthMiddleware } from "./middleware/auth";
 import { errorHandler } from "./middleware/errorHandler";
 import { createAuthRouter } from "./routes/auth";
 import { createProjectsRouter } from "./routes/projects";
+import { createTeamsRouter } from "./routes/teams";
+import { createMembershipsRouter } from "./routes/memberships";
+import { createBoardRouter } from "./routes/board";
 import { createMilestonesRouter } from "./routes/milestones";
+import { createInvitationsRouter } from "./routes/invitations";
+import { createActivateRouter } from "./routes/activate";
+import { DEFAULT_UNIVERSITY_EMAIL_DOMAIN } from "./services/invitations";
 import { NotFoundError, UnauthenticatedError } from "./errors";
 
 export interface AppOptions {
@@ -17,6 +23,8 @@ export interface AppOptions {
   clock?: Clock;
   jwtSecret?: string;
   cookieSecure?: boolean;
+  /** BR-10: allowed invitation domain; defaults to UNIVERSITY_EMAIL_DOMAIN. */
+  universityEmailDomain?: string;
 }
 
 // Development-only fallback and the placeholder shipped in .env.example. Both are public, so
@@ -39,6 +47,8 @@ export function createApp(options: AppOptions = {}): Express {
   const clock = options.clock || new SystemClock();
   const jwtSecret = resolveJwtSecret(options.jwtSecret);
   const cookieSecure = options.cookieSecure ?? (process.env.COOKIE_SECURE === "true");
+  const universityEmailDomain =
+    options.universityEmailDomain || process.env.UNIVERSITY_EMAIL_DOMAIN || DEFAULT_UNIVERSITY_EMAIL_DOMAIN;
 
   const app = express();
   // Do not advertise the framework in every response.
@@ -83,7 +93,14 @@ export function createApp(options: AppOptions = {}): Express {
 
   // Protected domain routes
   app.use("/api/projects", requireAuth, createProjectsRouter(prisma, clock));
+  app.use("/api/teams", requireAuth, createTeamsRouter(prisma));
+  app.use("/api/memberships", requireAuth, createMembershipsRouter(prisma));
+  app.use("/api/board", requireAuth, createBoardRouter(prisma, clock));
   app.use("/api/milestones", requireAuth, createMilestonesRouter(prisma, clock));
+  app.use("/api/invitations", requireAuth, createInvitationsRouter(prisma, clock, universityEmailDomain));
+
+  // F-10: public — the invitation token is the credential.
+  app.use("/api/activate", createActivateRouter(prisma, clock));
 
   // Serve static client build if present
   const publicDir = path.join(__dirname, "../dist/public");

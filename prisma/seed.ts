@@ -36,8 +36,11 @@ async function main() {
   console.log(reset ? "Resetting and seeding database..." : "Seeding database...");
 
   if (reset) {
-    // Clean existing data in reverse dependency order
+    // Clean existing data in reverse dependency order (M2: break the Submission <-> revision cycle first)
+    await prisma.invitation.deleteMany();
     await prisma.feedback.deleteMany();
+    await prisma.submission.updateMany({ data: { currentRevisionId: null } });
+    await prisma.submissionRevision.deleteMany();
     await prisma.submission.deleteMany();
     await prisma.milestone.deleteMany();
     await prisma.project.deleteMany();
@@ -284,6 +287,24 @@ async function main() {
       createdById: supervisor1.id,
     },
   });
+
+  // M2 (F-14): every seeded Submission gets revision #1 (same as the migration backfill), and Feedback
+  // is linked to the revision it reviewed (BR-18).
+  for (const sub of await prisma.submission.findMany()) {
+    const rev = await prisma.submissionRevision.create({
+      data: {
+        submissionId: sub.id,
+        revisionNumber: 1,
+        title: sub.title,
+        description: sub.description,
+        link: sub.link,
+        authoredById: sub.lastUpdatedById,
+        authoredAt: sub.lastUpdatedAt,
+      },
+    });
+    await prisma.submission.update({ where: { id: sub.id }, data: { currentRevisionId: rev.id } });
+    await prisma.feedback.updateMany({ where: { submissionId: sub.id }, data: { revisionId: rev.id } });
+  }
 
   console.log("Seeding completed successfully!");
 }

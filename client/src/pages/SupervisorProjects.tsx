@@ -8,25 +8,52 @@ export const SupervisorProjects: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function loadProjects() {
-      try {
-        setLoading(true);
-        const res = await api.getProjects();
-        setProjects(res.projects);
-      } catch (err) {
-        if (err instanceof ApiError) {
-          setError(err.message);
-        } else {
-          setError("Failed to load assigned projects.");
-        }
-      } finally {
-        setLoading(false);
-      }
-    }
+  // New Project + Team form (F-12)
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [teamName, setTeamName] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [createSuccess, setCreateSuccess] = useState<string | null>(null);
 
+  const loadProjects = async () => {
+    try {
+      setError(null);
+      const res = await api.getProjects();
+      setProjects(res.projects);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message);
+      } else {
+        setError("Failed to load assigned projects.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     loadProjects();
   }, []);
+
+  const handleCreateProject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreateError(null);
+    setCreateSuccess(null);
+    try {
+      setCreating(true);
+      const res = await api.createProject({ name, description, teamName });
+      setCreateSuccess(`Project "${res.project.name}" created with team "${res.project.teamName}".`);
+      setName("");
+      setDescription("");
+      setTeamName("");
+      await loadProjects();
+    } catch (err) {
+      setCreateError(err instanceof ApiError ? err.message : "Failed to create project.");
+    } finally {
+      setCreating(false);
+    }
+  };
 
   if (loading) {
     return <div className="container"><p>Loading assigned projects...</p></div>;
@@ -45,6 +72,55 @@ export const SupervisorProjects: React.FC = () => {
       <div className="card">
         <h1 className="title">Assigned Projects</h1>
         <p className="subtitle">Supervised student teams and milestone tracking.</p>
+      </div>
+
+      <div className="card">
+        <h2 style={{ fontSize: "1.15rem", fontWeight: 700, marginBottom: "1rem" }}>New project</h2>
+        {createError && <div className="alert alert-danger">{createError}</div>}
+        {createSuccess && <div className="alert alert-success">{createSuccess}</div>}
+        <form onSubmit={handleCreateProject}>
+          <div className="form-group">
+            <label className="form-label" htmlFor="newProjName">Project name</label>
+            <input
+              id="newProjName"
+              type="text"
+              className="form-input"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Smart Library Booking System"
+              maxLength={200}
+              required
+            />
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="newProjTeam">New team name</label>
+            <input
+              id="newProjTeam"
+              type="text"
+              className="form-input"
+              value={teamName}
+              onChange={(e) => setTeamName(e.target.value)}
+              placeholder="e.g. Team Delta"
+              maxLength={100}
+              required
+            />
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="newProjDesc">Description</label>
+            <textarea
+              id="newProjDesc"
+              rows={2}
+              className="form-textarea"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Brief project summary..."
+              maxLength={2000}
+            />
+          </div>
+          <button type="submit" className="btn btn-primary" disabled={creating}>
+            {creating ? "Creating..." : "Create project"}
+          </button>
+        </form>
       </div>
 
       {projects.length === 0 ? (
