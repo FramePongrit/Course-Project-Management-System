@@ -33,6 +33,7 @@ export const Header: React.FC<HeaderProps> = ({ user, onLogout }) => {
           {user.role === "SUPERVISOR" && (
             <nav style={{ display: "flex", gap: "0.75rem", fontSize: "0.9rem" }}>
               <Link to="/projects">Projects</Link>
+              <Link to="/teams">Teams</Link>
               <Link to="/invitations">Invitations</Link>
             </nav>
           )}

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { api, ApiError } from "../api";
-import { Invitation, ProjectSummary } from "../types";
+import { Invitation, TeamSummary } from "../types";
 
 const formatICT = (dateStr: string) =>
   new Date(dateStr).toLocaleString("en-GB", {
@@ -35,8 +35,8 @@ export const SupervisorInvitations: React.FC = () => {
   const load = async () => {
     try {
       setError(null);
-      const [projects, invs] = await Promise.all([api.getProjects(), api.getInvitations()]);
-      const ts = projects.projects.map((p: ProjectSummary) => ({ id: p.teamId, name: p.teamName }));
+      const [teamsRes, invs] = await Promise.all([api.getTeams(), api.getInvitations()]);
+      const ts = teamsRes.teams.map((t: TeamSummary) => ({ id: t.id, name: t.name }));
       setTeams(ts);
       setTeamId((cur) => cur || ts[0]?.id || "");
       setInvitations(invs.invitations);
