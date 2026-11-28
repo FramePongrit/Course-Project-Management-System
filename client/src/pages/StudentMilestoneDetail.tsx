@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { api, ApiError } from "../api";
 import { Milestone } from "../types";
 import { StatusBadge } from "../components/StatusBadge";
+import { LateBadge } from "../components/LateBadge";
 
 export const StudentMilestoneDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -93,7 +94,12 @@ export const StudentMilestoneDetail: React.FC = () => {
     );
   };
 
-  const isCutoffPassed = new Date().getTime() >= new Date(milestone.deadline).getTime();
+  const cutoff = milestone.submissionCutoff ?? milestone.deadline;
+  const nowMs = new Date().getTime();
+  const deadlineMs = new Date(milestone.deadline).getTime();
+  const cutoffMs = new Date(cutoff).getTime();
+  const isCutoffPassed = nowMs >= cutoffMs;
+  const isInGraceWindow = !isCutoffPassed && nowMs >= deadlineMs;
   const isFrozen = !!milestone.feedback;
   const isFormDisabled = isCutoffPassed || isFrozen;
 
@@ -110,6 +116,11 @@ export const StudentMilestoneDetail: React.FC = () => {
           <div>
             <h1 className="title user-text">{milestone.name}</h1>
             <p className="subtitle">Deadline: {formatICT(milestone.deadline)}</p>
+            {(milestone.gracePeriodHours ?? 0) > 0 && (
+              <p className="subtitle">
+                Submission cutoff (+{milestone.gracePeriodHours}h): {formatICT(cutoff)}
+              </p>
+            )}
           </div>
           <div>
             <StatusBadge status={milestone.status} />
@@ -141,6 +152,19 @@ export const StudentMilestoneDetail: React.FC = () => {
         {isFrozen && (
           <div className="alert alert-info">
             Submission is frozen because supervisor feedback has already been recorded.
+          </div>
+        )}
+
+        {!isFrozen && isInGraceWindow && (
+          <div
+            className="alert"
+            style={{
+              backgroundColor: "#fef9c3",
+              color: "#854d0e",
+              border: "1px solid #fef08a",
+            }}
+          >
+            Deadline passed — late submissions are accepted until {formatICT(cutoff)} and will be marked Late.
           </div>
         )}
 
@@ -199,8 +223,19 @@ export const StudentMilestoneDetail: React.FC = () => {
           </div>
 
           {milestone.submission && (
-            <div style={{ fontSize: "0.85rem", color: "var(--text-muted)", marginBottom: "1rem" }}>
-              Last saved: {formatICT(milestone.submission.lastUpdatedAt)}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "0.5rem",
+                flexWrap: "wrap",
+                fontSize: "0.85rem",
+                color: "var(--text-muted)",
+                marginBottom: "1rem",
+              }}
+            >
+              <span>Last saved: {formatICT(milestone.submission.lastUpdatedAt)}</span>
+              {(milestone.submission.late ?? false) && <LateBadge />}
             </div>
           )}
 

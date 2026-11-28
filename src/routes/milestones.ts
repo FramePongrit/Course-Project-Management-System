@@ -11,7 +11,7 @@ import {
   FeedbackRecordedError,
 } from "../errors";
 import { deriveStatus } from "../services/status";
-import { isBeforeCutoff } from "../services/rules";
+import { isBeforeCutoff, isLateSave, submissionCutoff } from "../services/rules";
 
 const submissionSchema = z.object({
   // Trim before the length check so a title of only spaces is rejected (AC-05-04, #34).
@@ -95,6 +95,7 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
           hasSubmission: !!submission,
           hasFeedback: !!feedback,
           deadline: milestone.deadline,
+          gracePeriodHours: milestone.gracePeriodHours,
         },
         clock.now()
       );
@@ -106,6 +107,8 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
           name: milestone.name,
           description: milestone.description,
           deadline: milestone.deadline.toISOString(),
+          gracePeriodHours: milestone.gracePeriodHours,
+          submissionCutoff: submissionCutoff(milestone.deadline, milestone.gracePeriodHours).toISOString(),
           status,
           submission: submission
             ? {
@@ -117,6 +120,7 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
                 firstSubmittedAt: submission.firstSubmittedAt.toISOString(),
                 lastUpdatedById: submission.lastUpdatedById,
                 lastUpdatedAt: submission.lastUpdatedAt.toISOString(),
+                late: isLateSave(milestone.deadline, submission.lastUpdatedAt),
               }
             : null,
           feedback: feedback
@@ -151,8 +155,8 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
       const parsed = submissionSchema.parse(req.body);
       const now = clock.now();
 
-      // BR-01: reject if cutoff passed
-      if (!isBeforeCutoff(milestone.deadline, now)) {
+      // BR-01 (CR-01): reject at/after the submission cutoff = deadline + grace period
+      if (!isBeforeCutoff(milestone.deadline, now, milestone.gracePeriodHours)) {
         throw new CutoffPassedError("Submission cutoff has passed");
       }
 
@@ -246,6 +250,7 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
           firstSubmittedAt: submission.firstSubmittedAt.toISOString(),
           lastUpdatedById: submission.lastUpdatedById,
           lastUpdatedAt: submission.lastUpdatedAt.toISOString(),
+          late: isLateSave(milestone.deadline, submission.lastUpdatedAt),
         },
       });
     } catch (err) {
@@ -284,6 +289,7 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
           firstSubmittedAt: submission.firstSubmittedAt.toISOString(),
           lastUpdatedById: submission.lastUpdatedById,
           lastUpdatedAt: submission.lastUpdatedAt.toISOString(),
+          late: isLateSave(milestone.deadline, submission.lastUpdatedAt),
         },
       });
     } catch (err) {

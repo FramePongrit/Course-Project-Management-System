@@ -31,6 +31,7 @@ export interface Submission {
   firstSubmittedAt: string;
   lastUpdatedById?: string;
   lastUpdatedAt: string;
+  late: boolean;
 }
 
 export interface Feedback {
@@ -49,6 +50,8 @@ export interface Milestone {
   name: string;
   description: string;
   deadline: string;
+  gracePeriodHours: number;
+  submissionCutoff: string;
   status: MilestoneStatus;
   submission?: Submission | null;
   feedback?: Feedback | null;

@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { api, ApiError } from "../api";
 import { Milestone } from "../types";
 import { StatusBadge } from "../components/StatusBadge";
+import { LateBadge } from "../components/LateBadge";
 
 export const SupervisorMilestoneDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -100,6 +101,12 @@ export const SupervisorMilestoneDetail: React.FC = () => {
           <div>
             <h1 className="title user-text">{milestone.name}</h1>
             <p className="subtitle">Deadline: {formatICT(milestone.deadline)}</p>
+            {(milestone.gracePeriodHours ?? 0) > 0 && (
+              <p className="subtitle">
+                Submission cutoff (+{milestone.gracePeriodHours}h):{" "}
+                {formatICT(milestone.submissionCutoff ?? milestone.deadline)}
+              </p>
+            )}
           </div>
           <div>
             <StatusBadge status={milestone.status} />
@@ -110,9 +117,21 @@ export const SupervisorMilestoneDetail: React.FC = () => {
 
       {/* Student Submission (Read-only for Supervisor) */}
       <div className="card">
-        <h2 style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: "1rem" }}>
-          Student Submission (Read-Only)
-        </h2>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "0.5rem",
+            flexWrap: "wrap",
+            marginBottom: "1rem",
+          }}
+        >
+          <h2 style={{ fontSize: "1.25rem", fontWeight: 700 }}>
+            Student Submission (Read-Only)
+          </h2>
+          {(milestone.submission?.late ?? false) && <LateBadge />}
+        </div>
 
         {!milestone.submission ? (
           <div className="alert alert-info">

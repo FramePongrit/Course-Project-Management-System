@@ -15,6 +15,7 @@ export const SupervisorProjectDetail: React.FC = () => {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [deadline, setDeadline] = useState("");
+  const [gracePeriodHours, setGracePeriodHours] = useState("0");
   const [createLoading, setCreateLoading] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [createSuccess, setCreateSuccess] = useState<string | null>(null);
@@ -53,17 +54,20 @@ export const SupervisorProjectDetail: React.FC = () => {
     try {
       // Format deadline to ISO string
       const isoDeadline = new Date(deadline).toISOString();
+      const parsedGrace = gracePeriodHours.trim() === "" ? 0 : Number(gracePeriodHours);
 
       await api.createMilestone(id, {
         name,
         description,
         deadline: isoDeadline,
+        gracePeriodHours: parsedGrace,
       });
 
       setCreateSuccess(`Milestone "${name}" created successfully!`);
       setName("");
       setDescription("");
       setDeadline("");
+      setGracePeriodHours("0");
       await loadData();
     } catch (err) {
       if (err instanceof ApiError) {
@@ -177,6 +181,22 @@ export const SupervisorProjectDetail: React.FC = () => {
             />
           </div>
 
+          <div className="form-group">
+            <label className="form-label" htmlFor="mGrace">
+              Grace period (hours, 0–72)
+            </label>
+            <input
+              id="mGrace"
+              type="number"
+              className="form-input"
+              min={0}
+              max={72}
+              step={1}
+              value={gracePeriodHours}
+              onChange={(e) => setGracePeriodHours(e.target.value)}
+            />
+          </div>
+
           <button
             type="submit"
             className="btn btn-primary"
@@ -215,7 +235,14 @@ export const SupervisorProjectDetail: React.FC = () => {
                       {m.description}
                     </div>
                   </td>
-                  <td>{formatICT(m.deadline)}</td>
+                  <td>
+                    <div>{formatICT(m.deadline)}</div>
+                    {(m.gracePeriodHours ?? 0) > 0 && (
+                      <div style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginTop: "0.2rem" }}>
+                        Cutoff (+{m.gracePeriodHours}h): {formatICT(m.submissionCutoff ?? m.deadline)}
+                      </div>
+                    )}
+                  </td>
                   <td>
                     <StatusBadge status={m.status} />
                   </td>
