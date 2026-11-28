@@ -9,6 +9,8 @@ import { StudentMilestoneDetail } from "./pages/StudentMilestoneDetail";
 import { SupervisorProjects } from "./pages/SupervisorProjects";
 import { SupervisorProjectDetail } from "./pages/SupervisorProjectDetail";
 import { SupervisorMilestoneDetail } from "./pages/SupervisorMilestoneDetail";
+import { SupervisorInvitations } from "./pages/SupervisorInvitations";
+import { ActivatePage } from "./pages/ActivatePage";
 
 export const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
@@ -116,6 +118,23 @@ export const App: React.FC = () => {
                   <Navigate to="/login" replace />
                 ) : user.role === "SUPERVISOR" ? (
                   <SupervisorMilestoneDetail />
+                ) : (
+                  <Navigate to="/dashboard" replace />
+                )
+              }
+            />
+
+            {/* F-10: public activation page (the token in the link is the credential) */}
+            <Route path="/activate" element={<ActivatePage />} />
+
+            {/* F-09: supervisor invitations */}
+            <Route
+              path="/invitations"
+              element={
+                !user ? (
+                  <Navigate to="/login" replace />
+                ) : user.role === "SUPERVISOR" ? (
+                  <SupervisorInvitations />
                 ) : (
                   <Navigate to="/dashboard" replace />
                 )

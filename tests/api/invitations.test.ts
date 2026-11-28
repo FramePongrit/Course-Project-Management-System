@@ -37,7 +37,7 @@ describe("F-09 Invitation API", () => {
     const row = await env.prisma.invitation.findUniqueOrThrow({ where: { id: res.body.invitation.id } });
     expect(row.tokenHash).toBe(crypto.createHash("sha256").update(token).digest("hex"));
     expect(JSON.stringify(row)).not.toContain(token);
-    expect(row.createdById).toBe(env.somchaiId);
+    expect(row.createdById).toBe(env.supId);
   });
 
   it("TEST-09-02 (AC-09-02): non-university or look-alike domain -> 422 EMAIL_DOMAIN, nothing persisted", async () => {
@@ -111,11 +111,11 @@ describe("F-09 Invitation API", () => {
     const inv = await env.invite({ email: env.email("exp"), name: "Exp", teamId: team.id });
 
     clock.setTime(new Date(T.getTime() + 48 * HOUR - 1));
-    let listed = (await env.list(cookies.somchai, team.id)).body.invitations;
+    let listed = (await env.list(cookies.sup, team.id)).body.invitations;
     expect(listed[0].status).toBe("PENDING");
 
     clock.setTime(new Date(T.getTime() + 48 * HOUR));
-    const res = await env.list(cookies.somchai, team.id);
+    const res = await env.list(cookies.sup, team.id);
     expect(res.status).toBe(200);
     listed = res.body.invitations;
     expect(listed).toHaveLength(1);
