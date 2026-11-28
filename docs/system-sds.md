@@ -124,7 +124,7 @@ Team 1───* Invitation (S2)
 | Login | anonymous | email + password → session; redirect by role |
 | Student · Project dashboard | Student | the Student's one Project, its Milestones with status (F-08) |
 | Student · Milestone detail | Student | Submission form (create/overwrite before the submission cutoff; banner during the grace window, CR-01), current Submission with **Late** badge, Feedback (read) |
-| Supervisor · Projects list | Supervisor | assigned Projects (F-10) |
+| Supervisor · Projects list | Supervisor | assigned Projects (FR-10, F-08); "New project" form (F-12) |
 | Supervisor · Project detail | Supervisor | Milestones + "Create Milestone" incl. grace-period field (F-04); each Milestone's status |
 | Supervisor · Milestone detail | Supervisor | read-only Submission with **Late** badge and cutoff, "Record Feedback" (F-06) |
 | *(S2)* Student & Supervisor · Milestone detail → **Revision history** card | both | numbered revisions, author, time, Late, current marker; "Feedback on revision #n" (F-14) |
@@ -229,3 +229,4 @@ they clarify a decision.
 | 0.2 | 2026-11-07 | team | Added `NO_SUBMISSION`/`FEEDBACK_RECORDED` error codes; seed now has two past-deadline Milestones; documented the `createApp({ clock })` factory. |
 | 0.3 | 2026-11-28 | team | **CR-01 (#49):** `Milestone.gracePeriodHours` + derived `submissionCutoff`; migration M1b; UI screen notes (grace field, banner, Late badge). Role/permission matrix unchanged. |
 | 0.4 | 2026-11-29 | team (#76) | **Deliverable 2:** Invitation entity as built (`name`, `revokedAt`, derived EXPIRED, hashed token); `Feedback.revisionId`; S2 constraints and row locks; M2 applied with backfill evidence; implemented S2/S3 screens, routes, error codes; permission matrix rows per new operation. |
+| 0.4.1 | 2026-11-29 | team (#76) | Review of PR #78: Projects-list screen cited F-10 (activation) instead of FR-10 / F-08 (error since v0.1). |
