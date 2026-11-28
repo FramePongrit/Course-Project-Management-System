@@ -72,6 +72,12 @@ export const api = {
       body: JSON.stringify({ name }),
     }),
 
+  // Memberships (F-13)
+  removeMembership: (id: string) =>
+    request<void>(`/api/memberships/${id}`, {
+      method: "DELETE",
+    }),
+
   getProject: (id: string) => request<{ project: ProjectSummary }>(`/api/projects/${id}`),
 
   getProjectProgress: (id: string) =>
