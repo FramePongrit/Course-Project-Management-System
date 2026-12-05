@@ -105,6 +105,18 @@ export const api = {
   // Milestones
   getMilestone: (id: string) => request<{ milestone: Milestone }>(`/api/milestones/${id}`),
 
+  // F-15: edit (partial) / delete until the Team's first Submission (BR-08)
+  updateMilestone: (
+    id: string,
+    data: { name?: string; description?: string; deadline?: string; gracePeriodHours?: number }
+  ) =>
+    request<{ milestone: Milestone }>(`/api/milestones/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+
+  deleteMilestone: (id: string) => request<void>(`/api/milestones/${id}`, { method: "DELETE" }),
+
   getSubmission: (milestoneId: string) =>
     request<{ submission: Submission | null }>(`/api/milestones/${milestoneId}/submission`),
 
