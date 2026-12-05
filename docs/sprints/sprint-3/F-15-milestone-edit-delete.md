@@ -1,5 +1,5 @@
 # F-15 — Milestone Edit / Delete
-**Sprint 3** · Realizes FR-13, FR-14, BR-08, BR-03, BR-04, BR-21 · Depends on: F-04, F-05 · Status at D2: **Planned** · Owner: Frame · target 6 Dec
+**Sprint 3** · Realizes FR-13, FR-14, BR-08, BR-03, BR-04, BR-21 · Depends on: F-04, F-05 · Status at D2: **Planned** → **Implemented** on branch `80-f15-milestone-edit-delete` (Issue #80) · Owner: Frame · target 6 Dec
 
 ## 1. Feature SDS
 
@@ -17,6 +17,10 @@ Submission or Feedback by definition).
   at the time of the edit (**BR-03** → 422); gracePeriodHours integer 0–72 (**BR-21** → 422). Empty body → 422.
 - A changed deadline/grace changes the cutoff and status immediately (derived, F-07).
 - The lock check and the write run in one transaction (a Submission arriving concurrently wins or loses cleanly).
+  Edit, delete and PUT submission all first take the **Team row lock** (`SELECT … FOR NO KEY UPDATE` on `Team`),
+  so a first Submission and an edit/delete are serialized; PUT re-checks under the lock that the Milestone still
+  exists (deleted meanwhile → 404). `FOR NO KEY UPDATE` rather than `FOR UPDATE`: the latter deadlocked with
+  Feedback inserts, whose foreign key takes `FOR KEY SHARE` on the Team row (found by TEST-14-05b).
 
 ### Permissions
 Assigned Supervisor → allowed; Student → 403; other Supervisor → 404; anonymous → 401.
@@ -40,7 +44,7 @@ locked the buttons are replaced by "Locked — the team has submitted". No schem
 | **AC-15-05** | rename to another Milestone's name in the same Project | 409 `CONFLICT` |
 | **AC-15-06** | edit grace 0 → 24 on an Open Milestone whose deadline has not passed | cutoff = deadline + 24 h |
 | **AC-15-07** | Student edit/delete; other Supervisor; anonymous | 403; 404; 401 |
-| **AC-15-08** | concurrent: Student first-submits while Supervisor deletes | either submit 200 and delete 409, or delete 204 and submit 404 — never both succeed |
+| **AC-15-08** | concurrent: Student first-submits while Supervisor deletes | either submit 200 and delete 409, or delete 204 and submit 404 — never both succeed, never a 5xx |
 | **AC-15-09** | regression: Milestone creation (F-04) and Sprint-1 tests | unchanged, green |
 
 ## 4. Software Test Specification
@@ -53,7 +57,7 @@ locked the buttons are replaced by "Locked — the team has submitted". No schem
 | TEST-15-05 | AC-15-05 | API | PATCH duplicate name | 409 |
 | TEST-15-06 | AC-15-06 | API+Unit | PATCH grace; GET | cutoff +24 h |
 | TEST-15-07 | AC-15-07 | API | Alice; Dr. Ann; no cookie | 403; 404; 401 |
-| TEST-15-08 | AC-15-08 | API/DB | `Promise.all([PUT submission, DELETE])` ×10 | never 200 + 204 together |
+| TEST-15-08 | AC-15-08 | API/DB | `Promise.all([PUT submission, DELETE])` ×10 | each pair is exactly 200/409 or 404/204 and the DB matches (no 5xx) |
 | TEST-15-09 | AC-15-09 | suite | full `npm test` + E2E | green |
 
 ## 5. Definition of Done
@@ -64,3 +68,4 @@ Sprint 2 DoD (branch base `sprint-03`) + RED tests for BR-08 lock and concurrenc
 | Version | Date (ICT) | Author | Change |
 |---------|-----------|--------|--------|
 | 0.1 | 2026-11-29 | Frame (with AI assistance), reviewed by Supanut | Initial contract (planned for Sprint 3). |
+| 0.2 | 2026-12-05 | Frame (with AI assistance) (#80) | AC-15-08/TEST-15-08 tightened: "never both succeed" alone already held at RED because the foreign key turned the race into a 500, so 5xx is now excluded explicitly. Shared Team-row lock (`FOR NO KEY UPDATE`) recorded. Status → Implemented. Tests: `tests/api/milestone-edit.test.ts`, `tests/api/milestone-lock.test.ts`, E2E `tests/e2e/sprint3.spec.ts` (TEST-E2E-04). |
