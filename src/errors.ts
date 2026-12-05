@@ -95,3 +95,10 @@ export class MembershipLockedError extends AppError {
     super(409, "MEMBERSHIP_LOCKED", message);
   }
 }
+
+// Sprint 3 (F-15) — BR-08: a Milestone is locked once the Team has submitted for it.
+export class MilestoneLockedError extends AppError {
+  constructor(message = "This milestone is locked because the team has already submitted") {
+    super(409, "MILESTONE_LOCKED", message);
+  }
+}
