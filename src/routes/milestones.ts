@@ -13,6 +13,7 @@ import {
   MilestoneLockedError,
 } from "../errors";
 import { deriveStatus } from "../services/status";
+import { lockTeam } from "../services/locks";
 import {
   GRACE_PERIOD_MAX_HOURS,
   isBeforeCutoff,
@@ -99,18 +100,6 @@ const withFeedbackRevision = { revision: { select: { revisionNumber: true } } } 
 
 export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
   const router = Router();
-
-  /**
-   * Team-row lock shared by every write that depends on "has the Team submitted yet?" (BR-08, BR-12):
-   * PUT submission takes it before the first insert, milestone edit/delete take it before the lock check,
-   * so a first Submission and an edit/delete are serialized and exactly one of them wins (AC-15-08).
-   * FOR NO KEY UPDATE (not FOR UPDATE): it still conflicts with itself, but not with the FOR KEY SHARE that
-   * foreign-key inserts referencing the Team take (e.g. Feedback, which holds the Submission lock) — FOR UPDATE
-   * deadlocked a Feedback racing a save (TEST-14-05b).
-   */
-  async function lockTeam(tx: Prisma.TransactionClient, teamId: string) {
-    await tx.$queryRaw`SELECT "id" FROM "Team" WHERE "id" = ${teamId} FOR NO KEY UPDATE`;
-  }
 
   /** BR-08: true once the Team has a Submission for this Milestone (checked under the Team lock). */
   async function hasSubmission(tx: Prisma.TransactionClient, milestoneId: string, teamId: string) {
@@ -348,6 +337,11 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
         // while this request was in flight is reported as 404 instead of a foreign-key failure (AC-15-08).
         await lockTeam(tx, teamId);
         if (!(await tx.milestone.findUnique({ where: { id: milestone.id }, select: { id: true } }))) {
+          throw new NotFoundError("Milestone not found");
+        }
+        // TD-03 (#84, BR-12): the submitter's Membership may have been removed after this request was
+        // authenticated; re-check it under the Team lock so a removed student cannot create the first Submission.
+        if (!(await tx.membership.findFirst({ where: { userId: user.id, teamId }, select: { id: true } }))) {
           throw new NotFoundError("Milestone not found");
         }
 
