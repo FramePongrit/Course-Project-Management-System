@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { PrismaClient, Role } from "@prisma/client";
 import { ForbiddenError, MembershipLockedError, NotFoundError } from "../errors";
+import { lockTeam } from "../services/locks";
 
 /** F-13 Membership management (FR-09, BR-12, BR-17). Mounted behind requireAuth. */
 export function createMembershipsRouter(prisma: PrismaClient) {
@@ -23,7 +24,9 @@ export function createMembershipsRouter(prisma: PrismaClient) {
           throw new NotFoundError("Membership not found");
         }
 
-        // BR-12: lock check + delete run in one transaction
+        // BR-12: lock check + delete run in one transaction, after taking the Team lock that PUT submission
+        // also takes — otherwise a first Submission committing between the count and the delete is missed (TD-03).
+        await lockTeam(tx, membership.teamId);
         const submissionCount = await tx.submission.count({
           where: { teamId: membership.teamId },
         });

@@ -47,6 +47,7 @@ No schema change (the Membership row is deleted; the User remains).
 | **AC-13-04** | other Supervisor (Dr. Ann) removes a Team Alpha member; unknown id | 404; 404 |
 | **AC-13-05** | Student DELETE; anonymous | 403; 401 |
 | **AC-13-06** | removing the same Membership twice | 204 then 404 |
+| **AC-13-07** | (TD-03, Sprint 3 #84) a Student first-submits while the Supervisor removes that Student's Membership | either submit 200 and remove 409, or remove 204 and submit 404: never both, never a 5xx |
 
 ## 4. Software Test Specification
 
@@ -58,6 +59,7 @@ No schema change (the Membership row is deleted; the User remains).
 | TEST-13-04 | AC-13-04 | API | Dr. Ann; random id | DELETE | 404; 404 |
 | TEST-13-05 | AC-13-05 | API | Alice; no cookie | DELETE | 403; 401 |
 | TEST-13-06 | AC-13-06 | API | removable membership | DELETE twice | 204, 404 |
+| TEST-13-07 | AC-13-07 | API/DB | 20 fresh one-member Teams, each with a future Milestone | `Promise.all([PUT submission, DELETE membership])` | each pair 200/409 or 404/204, and the DB matches |
 
 ## 5. Definition of Done
 Sprint 2 DoD + : RED tests for BR-12 and the post-removal access loss (cross-feature with F-02) before implementation.
@@ -67,3 +69,4 @@ Sprint 2 DoD + : RED tests for BR-12 and the post-removal access loss (cross-fea
 | Version | Date (ICT) | Author | Change |
 |---------|-----------|--------|--------|
 | 0.1 | 2026-11-29 | Frame (with AI assistance), reviewed by Supanut | Initial contract (before implementation). |
+| 0.2 | 2026-12-06 | Frame (with AI assistance) (#84) | TD-03 resolved: AC-13-07/TEST-13-07 added. Removal takes the shared Team-row lock (`src/services/locks.ts`, `FOR NO KEY UPDATE`) before the BR-12 check, and PUT submission re-checks the submitter's Membership under the same lock. RED `7e17ee8` (reproduced 200/204), GREEN `2e645d7`. |
