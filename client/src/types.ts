@@ -134,6 +134,30 @@ export interface BoardResponse {
   options: BoardOptions;
 }
 
+/** F-17: Supervisor Summary / Report returned by GET /api/board/summary. */
+export type StatusCounts = Record<MilestoneStatus, number>;
+
+export interface BoardSummaryProject {
+  projectId: string;
+  projectName: string;
+  teamName: string;
+  counts: StatusCounts;
+}
+
+export interface BoardSummaryMissedItem {
+  projectName: string;
+  teamName: string;
+  milestoneId: string;
+  milestoneName: string;
+  deadline: string;
+}
+
+export interface BoardSummaryResponse {
+  totals: StatusCounts;
+  byProject: BoardSummaryProject[];
+  missed: BoardSummaryMissedItem[];
+}
+
 export interface ProjectDetail extends ProjectSummary {
   milestones: Milestone[];
 }

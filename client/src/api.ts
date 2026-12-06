@@ -1,4 +1,4 @@
-import { User, ProjectSummary, Milestone, Submission, Feedback, SubmissionRevision, Invitation, TeamSummary, BoardResponse } from "./types";
+import { User, ProjectSummary, Milestone, Submission, Feedback, SubmissionRevision, Invitation, TeamSummary, BoardResponse, BoardSummaryResponse } from "./types";
 
 export class ApiError extends Error {
   code: string;
@@ -87,6 +87,9 @@ export const api = {
     const qs = params.toString();
     return request<BoardResponse>(`/api/board${qs ? `?${qs}` : ""}`);
   },
+
+  // Summary / Report (F-17)
+  getBoardSummary: () => request<BoardSummaryResponse>("/api/board/summary"),
 
   getProject: (id: string) => request<{ project: ProjectSummary }>(`/api/projects/${id}`),
 
