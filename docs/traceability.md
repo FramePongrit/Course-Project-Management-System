@@ -110,7 +110,7 @@ Test files: `tests/unit/*.test.ts` (Vitest unit), `tests/api/*.test.ts` (Vitest 
 | **AC-07-06** (status is derived, no setter) | No automated test; evidence is code inspection (no write field/endpoint) and TEST-04-06 (no mutation route) | Add an API test asserting `status` in a request body is ignored, F-R, target 10 Dec |
 | **AC-02-02…05** | No tests with ids TEST-02-02…05; the behaviour is covered by TEST-08-04 (AC-02-02, 02-04), TEST-04-04 & 06-05 (AC-02-03), TEST-05-07 (AC-02-05) | Route-table authorization test (AC-R-01/02) |
 | **Vacuous RED** | TEST-12-05, 13-04, 16-07 already passed at their RED commit (missing route = 404). They are valid negative tests but not TDD evidence | — (disclosed) |
-| **TD-03 Membership race** | BR-12 count-then-delete under READ COMMITTED can race a first Submission (PR #72 review) | Shared Team-row lock, F-R |
+| **TD-03 Membership race** | BR-12 count-then-delete under READ COMMITTED can race a first Submission (PR #72 review) | **Resolved in Sprint 3 (#84):** shared Team-row lock; TEST-13-07 RED `7e17ee8` (200/204 reproduced) → GREEN `2e645d7`. Final result recorded at the final tag. |
 | **AC-R-01…07** | Planned | F-R contract, target 10 Dec |
 
 **Uncovered baseline requirements:** none — every FR/BR/NFR has a feature or responsibility, a sprint and AC or a
