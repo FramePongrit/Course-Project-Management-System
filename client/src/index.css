@@ -238,6 +238,16 @@ a:hover {
   background: #f8fafc;
 }
 
+/* F-15: destructive action (delete milestone) */
+.btn-danger {
+  background-color: #b91c1c;
+  color: #ffffff;
+}
+
+.btn-danger:hover {
+  background-color: #991b1b;
+}
+
 .btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
