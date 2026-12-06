@@ -56,7 +56,8 @@ describe("F-17 Supervisor Summary / Report API", () => {
     });
     emptySupCookie = await login(emptySup.email);
 
-    // Dedicated Supervisor with 1 Project containing 1 Missed + 1 Open milestone (TEST-17-03)
+    // Dedicated Supervisor with 1 Project containing milestones across all 5 statuses
+    // (isolated from parallel suites that create milestones in Prof. Somchai's project)
     const testSup = await prisma.user.create({
       data: {
         email: `f17-sup-${uid()}@university.ac.th`,
@@ -79,7 +80,22 @@ describe("F-17 Supervisor Summary / Report API", () => {
       });
     expect(projRes.status).toBe(201);
     testProjectId = projRes.body.project.id;
+    const testTeamId = projRes.body.project.teamId;
 
+    const stuEmail = `f17-stu-${uid()}@student.university.ac.th`;
+    const stu = await prisma.user.create({
+      data: {
+        email: stuEmail,
+        name: "F17 Student",
+        role: Role.STUDENT,
+        status: UserStatus.ACTIVE,
+        passwordHash: await bcrypt.hash(DEMO_PASSWORD, 10),
+      },
+    });
+    await prisma.membership.create({ data: { userId: stu.id, teamId: testTeamId } });
+    const stuCookie = await login(stuEmail);
+
+    // 1) Missed (past deadline, no submission)
     const missed = await prisma.milestone.create({
       data: {
         projectId: testProjectId,
@@ -92,6 +108,7 @@ describe("F-17 Supervisor Summary / Report API", () => {
     });
     missedMsId = missed.id;
 
+    // 2) Open (future deadline, no submission)
     const open = await prisma.milestone.create({
       data: {
         projectId: testProjectId,
@@ -103,16 +120,89 @@ describe("F-17 Supervisor Summary / Report API", () => {
       },
     });
     openMsId = open.id;
+
+    // 3) Submitted (future deadline, submission, no feedback)
+    const mSub = await prisma.milestone.create({
+      data: {
+        projectId: testProjectId,
+        name: "F17 Submitted Milestone",
+        description: "",
+        deadline: new Date("2026-12-21T00:00:00.000Z"),
+        gracePeriodHours: 0,
+        createdById: testSupId,
+      },
+    });
+    expect(
+      (
+        await request(app)
+          .put(`/api/milestones/${mSub.id}/submission`)
+          .set("Cookie", stuCookie)
+          .send({ title: "Sub 1", description: "", link: "https://example.com/sub1" })
+      ).status
+    ).toBe(200);
+
+    // 4) Completed (future deadline, submission + feedback)
+    const mComp = await prisma.milestone.create({
+      data: {
+        projectId: testProjectId,
+        name: "F17 Completed Milestone",
+        description: "",
+        deadline: new Date("2026-12-22T00:00:00.000Z"),
+        gracePeriodHours: 0,
+        createdById: testSupId,
+      },
+    });
+    expect(
+      (
+        await request(app)
+          .put(`/api/milestones/${mComp.id}/submission`)
+          .set("Cookie", stuCookie)
+          .send({ title: "Sub 2", description: "", link: "https://example.com/sub2" })
+      ).status
+    ).toBe(200);
+    expect(
+      (
+        await request(app)
+          .post(`/api/milestones/${mComp.id}/feedback`)
+          .set("Cookie", testSupCookie)
+          .send({ text: "Good work" })
+      ).status
+    ).toBe(201);
+
+    // 5) Awaiting Feedback (past deadline, submission, no feedback)
+    const mAwait = await prisma.milestone.create({
+      data: {
+        projectId: testProjectId,
+        name: "F17 Awaiting Milestone",
+        description: "",
+        deadline: new Date("2026-11-22T00:00:00.000Z"),
+        gracePeriodHours: 0,
+        createdById: testSupId,
+      },
+    });
+    await prisma.submission.create({
+      data: {
+        milestoneId: mAwait.id,
+        teamId: testTeamId,
+        title: "Past Sub",
+        description: "",
+        link: "https://example.com/past",
+        firstSubmittedById: stu.id,
+        firstSubmittedAt: new Date("2026-11-21T00:00:00.000Z"),
+        lastUpdatedById: stu.id,
+        lastUpdatedAt: new Date("2026-11-21T00:00:00.000Z"),
+      },
+    });
   });
 
   afterAll(async () => {
     await prisma.$disconnect();
   });
 
-  it("TEST-17-01 (AC-17-01): Prof. Somchai summary covers all 5 statuses and sum(totals) equals board rows.length", async () => {
+  it("TEST-17-01 (AC-17-01): summary covers all 5 statuses and sum(totals) equals board rows.length", async () => {
     const [summaryRes, boardRes] = await Promise.all([
-      request(app).get("/api/board/summary").set("Cookie", somchaiCookie),
-      request(app).get("/api/board").set("Cookie", somchaiCookie),
+      request(app).get("/api/board/summary").set("Cookie", testSupCookie),
+      request(app).get("/api/board").set("Cookie", testSupCookie),
     ]);
     expect(summaryRes.status).toBe(200);
     expect(boardRes.status).toBe(200);
@@ -121,20 +211,22 @@ describe("F-17 Supervisor Summary / Report API", () => {
     expect(Object.keys(totals).sort()).toEqual([...MILESTONE_STATUSES].sort());
     const sum = MILESTONE_STATUSES.reduce((acc, s) => acc + totals[s], 0);
     expect(sum).toBe(boardRes.body.rows.length);
+    expect(sum).toBe(5);
     expect(Array.isArray(byProject)).toBe(true);
     expect(Array.isArray(missed)).toBe(true);
   });
 
   it("TEST-17-02 (AC-17-02): each totals[s] equals GET /api/board?status=s rows.length", async () => {
-    const summaryRes = await request(app).get("/api/board/summary").set("Cookie", somchaiCookie);
+    const summaryRes = await request(app).get("/api/board/summary").set("Cookie", testSupCookie);
     expect(summaryRes.status).toBe(200);
 
     for (const s of MILESTONE_STATUSES) {
       const boardRes = await request(app)
         .get(`/api/board?status=${encodeURIComponent(s)}`)
-        .set("Cookie", somchaiCookie);
+        .set("Cookie", testSupCookie);
       expect(boardRes.status).toBe(200);
       expect(summaryRes.body.totals[s]).toBe(boardRes.body.rows.length);
+      expect(summaryRes.body.totals[s]).toBe(1);
     }
   });
 
@@ -144,9 +236,9 @@ describe("F-17 Supervisor Summary / Report API", () => {
 
     expect(res.body.totals).toEqual({
       Open: 1,
-      Submitted: 0,
-      "Awaiting Feedback": 0,
-      Completed: 0,
+      Submitted: 1,
+      "Awaiting Feedback": 1,
+      Completed: 1,
       Missed: 1,
     });
     expect(res.body.missed).toHaveLength(1);
