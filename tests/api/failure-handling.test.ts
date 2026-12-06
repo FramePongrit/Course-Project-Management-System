@@ -137,7 +137,9 @@ describe("F-R2 Failure handling (AC-R-03) & derived-status guard (AC-07-06)", ()
       });
     expect(createRes.status).toBe(201);
     const msId = createRes.body.milestone.id;
-    expect(createRes.body.milestone.status).toBe("Open");
+    const afterCreate = await request(app).get(`/api/milestones/${msId}`).set("Cookie", supCookie);
+    expect(afterCreate.status).toBe(200);
+    expect(afterCreate.body.milestone.status).toBe("Open");
 
     // 2) PATCH milestone with only { status: "Missed" } -> 422 VALIDATION (status is not an editable field)
     const patchOnlyStatus = await request(app)
