@@ -1,5 +1,5 @@
 # F-17 — Supervisor Summary / Report
-**Sprint 3** · Realizes FR-23, BR-16, BR-17 · Depends on: F-07, F-16 (board row builder) · Status at D2: **Planned** · Owner: Supanut · target 6 Dec
+**Sprint 3** · Realizes FR-23, BR-16, BR-17 · Depends on: F-07, F-16 (board row builder) · Status at D2: **Planned** → **Implemented** on branch `81-f17-summary-report` (Issue #81) · Owner: Supanut · target 6 Dec
 
 ## 1. Feature SDS
 A Supervisor sees a summary of all assigned Projects: **counts of Milestones by status** (all five statuses,
@@ -45,3 +45,4 @@ Sprint 2 DoD (base `sprint-03`) + consistency with F-16 proven by test.
 | Version | Date (ICT) | Author | Change |
 |---------|-----------|--------|--------|
 | 0.1 | 2026-11-29 | Frame (with AI assistance), reviewed by Supanut | Initial contract (planned for Sprint 3). |
+| 0.2 | 2026-12-06 | Supanut (with AI assistance) (#81) | Status → Implemented on `81-f17-summary-report` (PR #92). Tests: `tests/api/board-summary.test.ts` (TEST-17-01…06), `tests/unit/board-summary.test.ts` (TEST-17-U1/U2). |
