@@ -32,8 +32,11 @@ documentation that lets a grader reproduce the system.
 ## 3. Software Test Specification
 | Test | AC | Level | Expected |
 |------|----|-------|----------|
+| TEST-R-INV | AC-R-01, AC-R-02 | API (route inventory) | the authorization table lists every API route registered in Express; a new route without a row fails the test |
 | TEST-R-01 | AC-R-01 | API (table-driven) | 401 for each route |
 | TEST-R-02 | AC-R-02 | API | 403/404 per write route |
+| TEST-R-02b | AC-R-02 | API | list endpoints (projects, teams, board, summary, invitations) never include another owner's records |
+| TEST-R-02c | AC-R-02 | API/DB | after all forbidden writes, the target records are unchanged |
 | TEST-R-03 | AC-R-03 | API | JSON error bodies (existing `uat-minor`, `health` tests extended) |
 | TEST-R-04 | AC-R-04 | Manual + E2E screenshots | checklist signed with commit id |
 | TEST-R-05 | AC-R-05 | script `scripts/perf.ts` | p95 table recorded |
@@ -48,3 +51,4 @@ All AC-R evidence in the final report; any accepted debt listed with a reason.
 | Version | Date (ICT) | Author | Change |
 |---------|-----------|--------|--------|
 | 0.1 | 2026-11-29 | Frame (with AI assistance), reviewed by Supanut | Initial responsibility contract (planned for Sprint 3). |
+| 0.2 | 2026-12-07 | Frame (with AI assistance) (#82) | AC-R-01/02 implemented in `tests/api/route-authz.test.ts`: TEST-R-INV (route inventory), TEST-R-01, TEST-R-02 (5 personas × 23 protected routes; allowed reads also asserted 200), TEST-R-02b (list scoping), TEST-R-02c (no side effects). Public by design: login, logout, activate, `/api/health`, `/api/ready`. These are regression tests: existing code already passed, and a mutation check (role guard removed from DELETE milestone) made TEST-R-02/02c fail. |
