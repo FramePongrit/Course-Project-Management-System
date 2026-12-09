@@ -136,8 +136,14 @@ async function main() {
     const progRes = await fetch(`${baseUrl}/api/projects/${project.id}/progress`, {
       headers: { Cookie: cookie },
     });
-    const progJson = (await progRes.json()) as { milestones: Array<{ id: string; name: string }> };
-    const milestone = progJson.milestones[0];
+    const progJson = (await progRes.json()) as {
+      milestones: Array<{ id: string; name: string; status: string }>;
+    };
+    // Pick a milestone that actually has a submission/revisions (not Open or Missed)
+    // so GET /revisions exercises the real query path instead of returning [] early.
+    const milestone =
+      progJson.milestones.find((m) => m.status !== "Open" && m.status !== "Missed") ??
+      progJson.milestones[0];
     if (!milestone) {
       throw new Error(`No seeded milestone found in project ${project.id}`);
     }
@@ -150,7 +156,8 @@ async function main() {
     ];
 
     console.log(`NFR-05 Performance Benchmark — ${requests} requests/endpoint (warmup: ${WARMUP_REQUESTS})`);
-    console.log(`Target: ${baseUrl} · p95 threshold: < ${P95_TARGET_MS} ms\n`);
+    console.log(`Target: ${baseUrl} · p95 threshold: < ${P95_TARGET_MS} ms`);
+    console.log(`Project: "${project.name}" · Revisions milestone: "${milestone.name}" (${milestone.status})\n`);
     console.log("| Endpoint | N | min (ms) | p50 (ms) | p95 (ms) | max (ms) | NFR-05 (< 300 ms) |");
     console.log("|----------|--:|---------:|---------:|---------:|---------:|:-----------------:|");
 
