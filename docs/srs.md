@@ -1,7 +1,7 @@
 # Software Requirements Specification (SRS)
 **Product:** Course Project Management System (CPMS)
 **Theme:** 6 — Course Project Management System
-**Semester:** 1/2026 · **Status:** Baseline for Deliverable 1 · **Timezone of record:** Asia/Bangkok (ICT)
+**Semester:** 1/2026 · **Status:** Final delivery baseline (v0.8; baseline since Deliverable 1, changes recorded below) · **Timezone of record:** Asia/Bangkok (ICT)
 
 The ubiquitous-language glossary in [`/CONTEXT.md`](../CONTEXT.md) is normative; this SRS uses those terms exactly.
 Architecture decisions are recorded in [`docs/adr/`](adr/).
@@ -199,16 +199,19 @@ IDs are stable. "Sprint" is the sprint that **implements and verifies** the FR.
 | D-08 | Which sprint owns Milestone edit/delete? | **Moved from Sprint 2 to Sprint 3** to relieve the overloaded Sprint-2 / Lab-5 / Lab-6 window; recorded as an approved scope change. | team decision, this baseline |
 | D-09 | Can a Submission change after Feedback (given D-03 allows pre-deadline Feedback)? | **No.** Recording Feedback freezes the Submission; a later overwrite is rejected (409 `FEEDBACK_RECORDED`, BR-20). This preserves the submission/feedback association required by the theme and makes Completed final. | team decision, this baseline |
 | D-10 | Can a Team still submit after the deadline? (CR-01, Lab 7, [#49](https://github.com/FramePongrit/Course-Project-Management-System/issues/49)) | **Yes, but only inside a per-Milestone grace period** (0–72 h, default 0, set at creation). The hard cutoff moves from the deadline to `deadline + grace` (BR-01/05/16, BR-21); submissions saved at/after the deadline are flagged **Late** (BR-22). No new Milestone status, no penalty/score, no per-Team extension, no edit of the grace period before F-15. Feedback still freezes the Submission (BR-20). | team decision, 2026-11-28 (instructor Lab 7 announcement: no TA approval needed) |
-| D-11 | Can an ACTIVE account (e.g. a Student removed from a Team, F-13) be invited again? (D2 contracts, [#62](https://github.com/FramePongrit/Course-Project-Management-System/issues/62)) | **Not in Sprint 2.** An Invitation to an email that already has an ACTIVE account is rejected (409 `ACCOUNT_EXISTS`) so activation can never overwrite an existing password. Re-joining is a disclosed limitation, revisited in Sprint 3. | team decision, 2026-11-29 |
+| D-11 | Can an ACTIVE account (e.g. a Student removed from a Team, F-13) be invited again? (D2 contracts, [#62](https://github.com/FramePongrit/Course-Project-Management-System/issues/62)) | **Not in Sprint 2.** An Invitation to an email that already has an ACTIVE account is rejected (409 `ACCOUNT_EXISTS`) so activation can never overwrite an existing password. Re-joining is a disclosed limitation. **Sprint 3 (final): unchanged**, still a known limitation of the final release. | team decision, 2026-11-29; confirmed 2026-12-10 |
 | D-12 | How are Submission revisions and Feedback linked after M2? | Every accepted save appends an immutable numbered `SubmissionRevision`; Feedback records the current revision (BR-18 extended). Invitation `EXPIRED` is derived from `expiresAt`, not stored. | team decision, 2026-11-29 |
 
 ## 9. Coverage note
 
 Every FR, BR and important NFR is allocated to a feature and sprint in
 [`docs/features.md`](features.md) and verified through [`docs/traceability.md`](traceability.md).
-No baseline requirement is uncovered. At Deliverable 2 (`v2.0.0-sprint2`) all Sprint 1 and Sprint 2 FR/BR are
-implemented and verified; FR-22 (Sprint 3) is implemented and verified; FR-13, FR-14, FR-23, the Sprint-3 part of
-BR-08 and NFR-05 are planned and not yet verified (traceability §5).
+No baseline requirement is uncovered. At the Final release candidate (`v3.0.0-rc1`, 9 Dec 2026) **every FR and BR
+of Sprints 1–3 is implemented and verified** by executed tests, production checks and an independent UAT
+(10/10 accepted). This includes FR-13/FR-14 (F-15), FR-23 (F-17), the Sprint-3 part of BR-08, and the TD-03 race in
+BR-12. NFR-05 is measured (p95 30–37 ms against the 300 ms target). Still to be recorded on the final tag `v3.0.0`:
+the regression counts (AC-R-06) and the restart/redeploy durability check (AC-R-07). Known debt: TD-04, TD-05,
+and limitation D-11 (traceability §5).
 
 ---
 ### Revision history
@@ -221,3 +224,4 @@ BR-08 and NFR-05 are planned and not yet verified (traceability §5).
 | 0.5 | 2026-11-28 | team | **CR-01 (#49, Lab 7):** per-Milestone late-submission grace period. FR-11/FR-15 extended; BR-01, BR-05, BR-16 revised to use the submission cutoff; added BR-21 (grace 0–72 h) and BR-22 (Late flag); A-06 note; decision D-10. |
 | 0.6 | 2026-11-29 | team | **D2 contracts (#62):** decisions D-11 (no re-invite of ACTIVE accounts in Sprint 2) and D-12 (revision/Feedback link, derived EXPIRED). No FR/BR text changed. |
 | 0.7 | 2026-11-29 | team (#76) | **Deliverable 2 baseline:** coverage note states implemented/verified vs planned requirements at `v2.0.0-sprint2`. No FR/BR text changed since v0.6. |
+| 0.8 | 2026-12-10 | Frame (with AI assistance) (#87) | **Final delivery:** coverage note at `v3.0.0-rc1`; D-11 confirmed as a remaining limitation. No FR/BR/NFR text changed in Sprint 3. |

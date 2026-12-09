@@ -1,12 +1,12 @@
 # Sprint 3 Engineering Contracts — Index
-**Product:** CPMS · Sprint 3 "Completion and hardening" · progress at Deliverable 2 (29 Nov) → final release by **13 Dec**
+**Product:** CPMS · Sprint 3 "Completion and hardening" · progress at Deliverable 2 (29 Nov) → release candidate `v3.0.0-rc1` (9 Dec) → final release by **13 Dec**
 
-| Feature | Contract | Realizes | AC | Tests | Status at D2 | Owner |
+| Feature | Contract | Realizes | AC | Tests | Status (RC, 10 Dec) | Owner |
 |---------|----------|----------|----|-------|--------------|-------|
-| F-15 Milestone edit/delete | [F-15-milestone-edit-delete.md](F-15-milestone-edit-delete.md) | FR-13, FR-14, BR-08 | AC-15-01…09 | TEST-15-01…09 | **In progress** — Issue #80, branch `80-f15-milestone-edit-delete` | Frame |
-| F-16 Supervisor progress board | [F-16-progress-board.md](F-16-progress-board.md) | FR-22, BR-16, BR-17 | AC-16-01…09 | TEST-16-01…09 | **Accepted** — Issue [#67](https://github.com/FramePongrit/Course-Project-Management-System/issues/67) → PR #73, released in `v2.0.0-sprint2`, production checks PD-40…43 | Supanut |
-| F-17 Supervisor summary/report | [F-17-summary-report.md](F-17-summary-report.md) | FR-23, BR-16, BR-17 | AC-17-01…06 | TEST-17-01…06 | **In progress** — Issue #81, PR #92 (`81-f17-summary-report`) | Supanut |
-| F-R Hardening responsibility | [F-R-hardening.md](F-R-hardening.md) | NFR-01…NFR-10 | AC-R-01…07 | TEST-R-01…07 | **Planned** (partly continuous) | both |
+| F-15 Milestone edit/delete | [F-15-milestone-edit-delete.md](F-15-milestone-edit-delete.md) | FR-13, FR-14, BR-08 | AC-15-01…09 | TEST-15-01…09 | **Accepted** — #80 → PR #90; RC · PC-04/05 · UAT-09 | Frame |
+| F-16 Supervisor progress board | [F-16-progress-board.md](F-16-progress-board.md) | FR-22, BR-16, BR-17 | AC-16-01…09 | TEST-16-01…09 | **Accepted** — Issue [#67](https://github.com/FramePongrit/Course-Project-Management-System/issues/67) → PR #73, released in `v2.0.0-sprint2`; RC · UAT-10 | Supanut |
+| F-17 Supervisor summary/report | [F-17-summary-report.md](F-17-summary-report.md) | FR-23, BR-16, BR-17 | AC-17-01…06 | TEST-17-01…06 | **Accepted** — #81 → PR #92; RC · PC-06 · UAT-10 | Supanut |
+| F-R Hardening responsibility | [F-R-hardening.md](F-R-hardening.md) | NFR-01…NFR-10 | AC-R-01…07 | TEST-R-01…07 | **Tested** AC-R-01…05 (PRs #95, #94, #99, #98); AC-R-06/07 at the final tag | both |
 
 Status vocabulary (used in the D2 report and kept current here): **Planned** (contract only) · **In progress**
 (branch/PR open) · **Implemented** (merged into `sprint-02`/`sprint-03`) · **Tested** (all AC tests executed and
@@ -62,3 +62,4 @@ and independent UAT. Unfinished work is reported as INCOMPLETE, not as technical
 | 0.1 | 2026-11-29 | Frame (with AI assistance), reviewed by Supanut | Sprint 3 contract index and status vocabulary. |
 | 0.2 | 2026-11-29 | team (#76) | F-16 status updated to Accepted (PR #73, `v2.0.0-sprint2`). |
 | 0.3 | 2026-12-05 | Frame (with AI assistance) (#87) | Sprint 3 work plan: work split with issues, owners and target dates; day-by-day schedule; cut line. |
+| 0.4 | 2026-12-10 | Frame (with AI assistance) (#87) | Statuses at the release candidate `v3.0.0-rc1` (F-15, F-17 Accepted; F-R Tested except AC-R-06/07). |

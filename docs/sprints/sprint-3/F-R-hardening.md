@@ -29,6 +29,19 @@ documentation that lets a grader reproduce the system.
 | **AC-R-06** | full unit/API/E2E suite green on the final release commit, counts recorded, 0 skipped without reason |
 | **AC-R-07** | after the final deploy, data saved before a restart/redeploy is retrieved unchanged |
 
+### Status (10 Dec, release candidate `v3.0.0-rc1`)
+| AC | Status | Evidence |
+|----|--------|----------|
+| AC-R-01 | ✅ Tested | TEST-R-INV, TEST-R-01 in `tests/api/route-authz.test.ts` (PR #95): all 23 protected routes; regression test, mutation-checked |
+| AC-R-02 | ✅ Tested | TEST-R-02/02b/02c (PR #95) |
+| AC-R-03 | ✅ Tested | TEST-R-03a…c in `tests/api/failure-handling.test.ts` (PR #94); production check PC-08 |
+| AC-R-04 | ✅ Tested | `tests/e2e/ui-states.spec.ts` in `npm run test:e2e` (all 10 pages at 375 px, one empty and one error state) + `docs/final/ui-states-checklist.md` with 12 screenshots (PR #99). Loading states by code inspection. Limitation: the board table scrolls inside its container at 375 px |
+| AC-R-05 | ✅ Measured | `npm run perf` (`scripts/perf.ts`, PR #98) at `5110ac7`, 3 runs: p95 30–37 ms on progress, board, board/summary, revisions (target < 300 ms); re-run on the final tag |
+| AC-R-06 | ⏳ final tag | RC: Vitest 176/176 ×3, Playwright 12/12 (13 with ui-states after PR #99), 0 skipped |
+| AC-R-07 | ⏳ final tag | RC: PC-03 read D2 data back after a DB pause/restart and the RC redeploy |
+| Security hygiene | ✅ Checked | `docs/final/security-hygiene.md`: bcrypt 10, SHA-256 tokens, cookie flags, no secrets in Git; `npm audit` advisories disclosed as TD-05 |
+| Docs | ✅ Updated (#87) | README (setup, test DB, tests, perf, release, DB-pause note), SRS v0.8, features v0.4, SDS v0.5, traceability v0.5 |
+
 ## 3. Software Test Specification
 | Test | AC | Level | Expected |
 |------|----|-------|----------|
@@ -52,3 +65,4 @@ All AC-R evidence in the final report; any accepted debt listed with a reason.
 |---------|-----------|--------|--------|
 | 0.1 | 2026-11-29 | Frame (with AI assistance), reviewed by Supanut | Initial responsibility contract (planned for Sprint 3). |
 | 0.2 | 2026-12-07 | Frame (with AI assistance) (#82) | AC-R-01/02 implemented in `tests/api/route-authz.test.ts`: TEST-R-INV (route inventory), TEST-R-01, TEST-R-02 (5 personas × 23 protected routes; allowed reads also asserted 200), TEST-R-02b (list scoping), TEST-R-02c (no side effects). Public by design: login, logout, activate, `/api/health`, `/api/ready`. These are regression tests: existing code already passed, and a mutation check (role guard removed from DELETE milestone) made TEST-R-02/02c fail. |
+| 0.3 | 2026-12-10 | Frame (with AI assistance) (#87) | Status table per AC-R at the release candidate; security hygiene and docs rows. |

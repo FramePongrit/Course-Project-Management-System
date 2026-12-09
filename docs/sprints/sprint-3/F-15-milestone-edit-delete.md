@@ -1,5 +1,5 @@
 # F-15 — Milestone Edit / Delete
-**Sprint 3** · Realizes FR-13, FR-14, BR-08, BR-03, BR-04, BR-21 · Depends on: F-04, F-05 · Status at D2: **Planned** → **Implemented** on branch `80-f15-milestone-edit-delete` (Issue #80) · Owner: Frame · target 6 Dec
+**Sprint 3** · Realizes FR-13, FR-14, BR-08, BR-03, BR-04, BR-21 · Depends on: F-04, F-05 · Status at D2: **Planned** → **Accepted** in `v3.0.0-rc1` (Issue #80 → PR #90; production check PC-04/05; UAT-09) · Owner: Frame · target 6 Dec
 
 ## 1. Feature SDS
 
