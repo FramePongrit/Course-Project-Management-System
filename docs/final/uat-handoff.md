@@ -270,27 +270,40 @@ For a FAIL, open a GitHub Issue in our repository titled `[UAT-0n] …` with:
 Then tell us in the team chat. We notify you in writing **before** any redeploy and give you the new
 revision for the re-test.
 
+**Results received (2026-12-09 23:22 ICT).** Independent re-test by **Team YaWan** (tester **Nara Kosiyaporn**).
+Recorded in [their comment on PR #97](https://github.com/FramePongrit/Course-Project-Management-System/pull/97#issuecomment-7558006125).
+
+- **Decision:** **Accepted**, 10/10 PASS, no defect, on `v3.0.0-rc1` / `s87d9c6b4-00014-xbv`. Signed off 2026-12-09 23:15 ICT.
+- **Evidence data:** untouched.
+- **Method, as stated by the tester** ([follow-up comment](https://github.com/FramePongrit/Course-Project-Management-System/pull/97#issuecomment-7558219716)):
+  - a headless Playwright script (Chromium, `Asia/Bangkok`), written and run with an AI assistant (Antigravity);
+  - it follows every step of UAT-01…10 through the real UI on the deployed revision;
+  - all step results and the 13 screenshots were verified by the tester.
+- **Copies for the report:** the 13 screenshots are kept by the Product Team outside the repository.
+- **Final release `v3.0.0`:** the partner agreed that this acceptance stands if no application code changes after `v3.0.0-rc1`. If the application code does change, they will re-test the affected cases.
+
 | Case | Tester | Date/time (ICT) | Revision | Result | Failing step / notes |
 |------|--------|-----------------|----------|--------|----------------------|
-| UAT-01 | | | `s87d9c6b4-00014-xbv` | | |
-| UAT-02 | | | | | |
-| UAT-03 | | | | | |
-| UAT-04 | | | | | |
-| UAT-05 | | | | | |
-| UAT-06 | | | | | |
-| UAT-07 | | | | | |
-| UAT-08 | | | | | |
-| UAT-09 | | | | | |
-| UAT-10 | | | | | |
+| UAT-01 | Nara Kosiyaporn (YaWan) | 2026-12-09 23:10 | `s87d9c6b4-00014-xbv` | **PASS** | Run `NK4`: all 8 steps; `UAT NK4 Demo` created Open, submitted, persisted after reload, no %/score, Submitted |
+| UAT-02 | Nara Kosiyaporn (YaWan) | 2026-12-09 23:10 | `s87d9c6b4-00014-xbv` | **PASS** | Run `NK4`: all 6 steps; past deadline and duplicate name rejected; exactly one `UAT NK4 Rule` |
+| UAT-03 | Nara Kosiyaporn (YaWan) | 2026-12-09 23:10 | `s87d9c6b4-00014-xbv` | **PASS** | Run `NK4`: all 7 steps; STU-A1 gets `Milestone not found`, SUP-B gets `Project not found`; Beta data intact |
+| UAT-04 | Nara Kosiyaporn (YaWan) | 2026-12-09 23:15 | `s87d9c6b4-00014-xbv` | **PASS** | Run `NK4`: all 7 steps; overwrite to v2, "Feedback on revision #2", Completed, frozen and persisted |
+| UAT-05 | Nara Kosiyaporn (YaWan) | 2026-12-09 23:13 | `s87d9c6b4-00014-xbv` | **PASS** | Run `NK4`: all 4 steps; "submission cutoff" wording for STU-A1 and SUP-A; Edit/Delete visible, not pressed |
+| UAT-06 | Nara Kosiyaporn (YaWan) | 2026-12-09 23:11 | `s87d9c6b4-00014-xbv` | **PASS** | Run `NK4`: all 6 steps; empty title, three spaces and `ftp://` rejected; valid link saved |
+| UAT-07 | Nara Kosiyaporn (YaWan) | 2026-12-09 23:15 | `s87d9c6b4-00014-xbv` | **PASS** | Run `NK4`: all 9 steps; gmail rejected, revoked and reused links rejected, activation + login; ACCEPTED/REVOKED |
+| UAT-08 | Nara Kosiyaporn (YaWan) | 2026-12-09 23:11 | `s87d9c6b4-00014-xbv` | **PASS** | Run `NK4`: all 8 steps; revisions #1…#3 (Alice, Bob), "Feedback on revision #3", frozen, Team Beta 404 |
+| UAT-09 | Nara Kosiyaporn (YaWan) | 2026-12-09 23:15 | `s87d9c6b4-00014-xbv` | **PASS** | Run `NK4`: all 11 steps; edit +24 h cutoff persisted, invalid edits rejected, delete, Locked after submit, member removed |
+| UAT-10 | Nara Kosiyaporn (YaWan) | 2026-12-09 23:14 | `s87d9c6b4-00014-xbv` | **PASS** | Run `NK4`: all 7 steps; tiles = rows (42 total, 12 Missed incl. "Sprint 0 Proposal"), filters, SUP-B isolated, student redirected |
 
 ## 8. Findings received and their status
 
 | Issue | Case | Found by | Severity | Disposition | Fix PR | Deployed in | Re-test |
 |-------|------|----------|----------|-------------|--------|-------------|---------|
-| — | — | — | — | — | — | — | — |
+| — | — | — | — | No finding: 10/10 PASS on `v3.0.0-rc1` | — | — | — |
 
 ---
 ### Revision history
 | Version | Date (ICT) | Author | Change |
 |---------|-----------|--------|--------|
 | 0.1 | 2026-12-09 | Frame (with AI assistance), for review by Supanut (#88) | Final UAT handoff: release `v3.0.0-rc1` / `s87d9c6b4-00014-xbv`; UAT-01…06 re-test (UAT-05 wording per #61); new UAT-07…10 for Sprint 2/3; results table. |
+| 0.2 | 2026-12-10 | Frame (with AI assistance) (#87) | §7 filled with the partner's results (10/10 PASS, Accepted), method and sign-off; §8 no findings. |
