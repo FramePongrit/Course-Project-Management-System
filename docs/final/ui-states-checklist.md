@@ -33,14 +33,16 @@
 
 ## 2. Automated E2E Spec & Screenshots
 
-- **New Playwright spec (`tests/e2e/ui-states.spec.ts`):** opens all 10 pages at `375×812` px, asserts `document.documentElement.scrollWidth <= document.documentElement.clientWidth` on each, verifies the error state (`11-error-milestone-not-found-375.png`) and the empty state (`12-empty-supervisor-projects-375.png`), and saves screenshots into `docs/final/ui-states/`.
-- **Captured screenshots (`docs/final/ui-states/01..12-*.png`):** generated against the built client at `3cc9b26` (`v3.0.0-rc1` client bundle); all 12/12 views measured `scrollWidth = 375, clientWidth = 375`.
+- **New Playwright spec (`tests/e2e/ui-states.spec.ts`, included in `npm run test:e2e`):** opens all 10 pages at `375×812` px against a fresh seeded PostgreSQL database, asserts `document.documentElement.scrollWidth <= document.documentElement.clientWidth` on each, verifies the error state (`11-error-milestone-not-found-375.png`) and the empty state (`12-empty-supervisor-projects-375.png`), and saves screenshots into `docs/final/ui-states/`.
+- **Screenshot provenance:**
+  - Initial 12 screenshots in `docs/final/ui-states/` were captured locally against the built `3cc9b26` client bundle (mocked API responses, because local Docker Postgres was unavailable); `tests/e2e/ui-states.spec.ts` runs against real seeded PostgreSQL in CI (`test-and-docker`) and can be regenerated from a fresh `SEED_RESET` run by Frame on local Postgres 5433 (to be noted here when regenerated).
 
 ---
 
-## 3. Defects Found
+## 3. Defects & Known Usability Limitations
 
-- **None.**
+- **Defects found:** None.
+- **Known usability limitation (no code change due to `v3.0.0-rc1` freeze):** At 375 px mobile width, the page itself has no horizontal overflow (`scrollWidth === 375 <= clientWidth === 375`), but the Progress Board table (`/board`) requires horizontal scrolling inside its `.table-scroll` container to view the Milestone and Status columns.
 
 ---
 

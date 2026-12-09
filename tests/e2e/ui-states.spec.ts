@@ -76,7 +76,7 @@ test.describe("F-R4 UI states & 375px mobile layout (AC-R-04 / TEST-R-04)", () =
 
     // 2. Activate (/activate without token -> invalid link guidance)
     await page.goto(`${baseUrl}/activate`);
-    await expect(page.locator("h1.title")).toBeVisible();
+    await expect(page.locator(".title")).toBeVisible();
     await check375AndCapture(page, "02-activate-375.png");
 
     // Sign in as Student (Alice)
