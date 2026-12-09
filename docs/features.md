@@ -65,7 +65,7 @@ Status vocabulary:
 Per-AC detail: [`traceability.md`](traceability.md).
 
 **RC** = `v3.0.0-rc1` (`152ffb5`), revision `s87d9c6b4-00014-xbv`, production check 9/9, UAT 10/10 (Team YaWan,
-2026-12-09). The final tag `v3.0.0` re-runs the regression and the production checks (11 Dec).
+2026-12-09). **Final** = tag `v3.0.0`: same application code as the RC, regression re-run on the final tree (Vitest 178/178 ×3, E2E 13/13, perf p95 ≤ 17.9 ms).
 
 | Feature | Contract | Issue → PR (author → reviewer) | Status | Release / evidence |
 |---------|----------|-------------------------------|--------|--------------------|
@@ -79,7 +79,7 @@ Per-AC detail: [`traceability.md`](traceability.md).
 | F-15 Milestone edit/delete | [F-15](sprints/sprint-3/F-15-milestone-edit-delete.md) v0.2 | #80 → #90 (Frame → Supanut) | **Accepted** | RC · PC-04/05 · UAT-09 |
 | F-16 Progress board | [F-16](sprints/sprint-3/F-16-progress-board.md) v0.2 | #67 → #73 (Supanut → Frame) | **Accepted** | `v2.0.0-sprint2` · RC · UAT-10 |
 | F-17 Summary/report | [F-17](sprints/sprint-3/F-17-summary-report.md) | #81 → #92 (Supanut → Frame) | **Accepted** | RC · PC-06 · UAT-10 |
-| F-R Hardening | [F-R](sprints/sprint-3/F-R-hardening.md) v0.2 | #82 → #95 (Frame → Supanut), #83 → #94, #85 → #98, #86 → #99 (Supanut → Frame), #87 (Frame) | **Tested** (AC-R-01…05); AC-R-06/07 at the final tag | RC (R-01…03) and `sprint-03` (R-04, R-05; no app-code change) |
+| F-R Hardening | [F-R](sprints/sprint-3/F-R-hardening.md) v0.2 | #82 → #95 (Frame → Supanut), #83 → #94, #85 → #98, #86 → #99 (Supanut → Frame), #87 (Frame) | **Tested** (AC-R-01…06); AC-R-07 after the `v3.0.0` deploy | RC (R-01…03) and `sprint-03` (R-04, R-05; no app-code change) |
 
 ## Coverage summary
 

@@ -36,9 +36,9 @@ documentation that lets a grader reproduce the system.
 | AC-R-02 | ✅ Tested | TEST-R-02/02b/02c (PR #95) |
 | AC-R-03 | ✅ Tested | TEST-R-03a…c in `tests/api/failure-handling.test.ts` (PR #94); production check PC-08 |
 | AC-R-04 | ✅ Tested | `tests/e2e/ui-states.spec.ts` in `npm run test:e2e` (all 10 pages at 375 px, one empty and one error state) + `docs/final/ui-states-checklist.md` with 12 screenshots (PR #99). Loading states by code inspection. Limitation: the board table scrolls inside its container at 375 px |
-| AC-R-05 | ✅ Measured | `npm run perf` (`scripts/perf.ts`, PR #98) at `5110ac7`, 3 runs: p95 30–37 ms on progress, board, board/summary, revisions (target < 300 ms); re-run on the final tag |
-| AC-R-06 | ⏳ final tag | RC: Vitest 176/176 ×3, Playwright 12/12 (13 with ui-states after PR #99), 0 skipped |
-| AC-R-07 | ⏳ final tag | RC: PC-03 read D2 data back after a DB pause/restart and the RC redeploy |
+| AC-R-05 | ✅ Measured | `npm run perf` (`scripts/perf.ts`, PR #98): `5110ac7` 3 runs p95 30–37 ms; final tree `a975f9d` p95 17.1–17.9 ms (progress, board, board/summary, revisions; target < 300 ms) |
+| AC-R-06 | ✅ Tested | Final tree `a975f9d` (= `v3.0.0`): Vitest 178/178 ×3 (34 files), Playwright 13/13, 0 skipped (`final-evidence/final-regression-a975f9d.txt`); RC: 176/176 ×3, 12/12 |
+| AC-R-07 | ⏳ after the `v3.0.0` deploy | Recorded in Issue #88 and the report. RC: PC-03 read D2 data back after a DB pause/restart and the RC redeploy |
 | Security hygiene | ✅ Checked | `docs/final/security-hygiene.md`: bcrypt 10, SHA-256 tokens, cookie flags, no secrets in Git; `npm audit` advisories disclosed as TD-05 |
 | Docs | ✅ Updated (#87) | README (setup, test DB, tests, perf, release, DB-pause note), SRS v0.8, features v0.4, SDS v0.5, traceability v0.5 |
 

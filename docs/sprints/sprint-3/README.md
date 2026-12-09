@@ -6,7 +6,7 @@
 | F-15 Milestone edit/delete | [F-15-milestone-edit-delete.md](F-15-milestone-edit-delete.md) | FR-13, FR-14, BR-08 | AC-15-01…09 | TEST-15-01…09 | **Accepted** — #80 → PR #90; RC · PC-04/05 · UAT-09 | Frame |
 | F-16 Supervisor progress board | [F-16-progress-board.md](F-16-progress-board.md) | FR-22, BR-16, BR-17 | AC-16-01…09 | TEST-16-01…09 | **Accepted** — Issue [#67](https://github.com/FramePongrit/Course-Project-Management-System/issues/67) → PR #73, released in `v2.0.0-sprint2`; RC · UAT-10 | Supanut |
 | F-17 Supervisor summary/report | [F-17-summary-report.md](F-17-summary-report.md) | FR-23, BR-16, BR-17 | AC-17-01…06 | TEST-17-01…06 | **Accepted** — #81 → PR #92; RC · PC-06 · UAT-10 | Supanut |
-| F-R Hardening responsibility | [F-R-hardening.md](F-R-hardening.md) | NFR-01…NFR-10 | AC-R-01…07 | TEST-R-01…07 | **Tested** AC-R-01…05 (PRs #95, #94, #99, #98); AC-R-06/07 at the final tag | both |
+| F-R Hardening responsibility | [F-R-hardening.md](F-R-hardening.md) | NFR-01…NFR-10 | AC-R-01…07 | TEST-R-01…07 | **Tested** AC-R-01…06 (PRs #95, #94, #99, #98, final regression); AC-R-07 after the `v3.0.0` deploy | both |
 
 Status vocabulary (used in the D2 report and kept current here): **Planned** (contract only) · **In progress**
 (branch/PR open) · **Implemented** (merged into `sprint-02`/`sprint-03`) · **Tested** (all AC tests executed and
@@ -46,7 +46,7 @@ Every feature PR is reviewed by the other student before it is merged into `spri
 | Tue 8 Dec | R5 docs + security (#87) | R3 performance (#85); R4 UI states (#86) | **Feature freeze (evening)** |
 | Wed 9 Dec | Written pre-deploy notice → release PR → `v3.0.0-rc1` → deploy → production checks | UAT cases UAT-07…10; test the partner's release | RC deployed; partner UAT starts |
 | Thu 10 Dec | Defect fixes (RED → GREEN) | Partner re-test; collect UAT records | UAT re-test done |
-| Fri 11 Dec | **Final tag `v3.0.0`** → deploy → production checks → restart/redeploy durability → regression on the tag | Traceability v0.5 with final results | Final release on `main`; no pushes to `main` after this |
+| Fri 11 Dec (done 10 Dec) | **Final tag `v3.0.0`** → deploy → production checks → restart/redeploy durability → regression on the tag | Traceability v0.5 with final results | Final release on `main`; no pushes to `main` after this |
 | Sat 12 Dec | Record the demo video together (≤ 4 min); build the report | Report sections + AI-use statement | Video uploaded (unlisted) |
 | Sun 13 Dec | Review the PDF and submit before 18:00 | Review the PDF | **Submitted** (deadline 23:59) |
 

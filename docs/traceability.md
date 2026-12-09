@@ -1,5 +1,5 @@
 # Requirements → Feature → Sprint → Verification → Result Traceability
-**Product:** CPMS · Final delivery: **release candidate `v3.0.0-rc1`** (results of the final tag `v3.0.0` are added on 11 Dec)
+**Product:** CPMS · Final delivery: release **`v3.0.0`** (built from this tree; application code identical to the UAT-accepted `v3.0.0-rc1`)
 
 One matrix for every baseline FR, BR and important NFR, including approved changes (CR-01, D-08…D-12).
 Each row reads: requirement → feature / responsibility → sprint → AC (or NFR measure) → planned test (STS id in
@@ -22,8 +22,15 @@ the feature contract) → **actual test file** → **result and version**.
   23:10–23:15 ICT: **10/10 PASS, Accepted** ([PR #97 comment](https://github.com/FramePongrit/Course-Project-Management-System/pull/97#issuecomment-7558006125); handoff `docs/final/uat-handoff.md`).
 - **S3+** = work merged into `sprint-03` after the RC without application-code changes (`scripts/`, `tests/`, `docs/`):
   PR #98 (`5110ac7`, NFR-05) and PR #99 (`46a35a2`, AC-R-04). CI `test-and-docker` passed on both.
-- **Final** = tag `v3.0.0` — to be recorded on 11 Dec (final regression, deploy, durability check). Rows marked
-  "RC" are re-confirmed by that run.
+- **Final** = the tree released as tag **`v3.0.0`**. It is `sprint-03` @ `fb9e300` + this docs PR (#100), and the
+  regression ran on `87-final-docs` @ `a975f9d`. `git diff v3.0.0-rc1 -- src client prisma Dockerfile package-lock.json .github deploy`
+  is **empty**: the application is the one the partner accepted.
+  - Vitest **178/178** in 3 runs (34 files, 0 skipped); Playwright **13/13** (incl. `ui-states.spec.ts`); `tsc` clean; build ok.
+  - `npm run perf`: p95 17.1–17.9 ms.
+  - Log: `final-evidence/final-regression-a975f9d.txt`.
+  - Every row marked "RC" is re-confirmed by this run. The post-deploy production check and the restart/redeploy
+    durability check (AC-R-07) can only run after the release deploy; they are recorded in Issue #88 and in the
+    final report.
 
 Legend — **Impl**: ✅ implemented on `main` · ⏳ not implemented (planned). **Verified**: ✅ test executed and passed at
 the version shown · ◐ covered only by a related test or a manual/inspection check (stated) · ⏳ planned, not run.
@@ -94,8 +101,8 @@ Test files: `tests/unit/*.test.ts` (Vitest unit), `tests/api/*.test.ts` (Vitest 
 | NFR-01 Unauthenticated rejected | F-02, F-R | 1/3 | 401, no domain data, **every** protected route | TEST-R-01 (all 23 protected routes; TEST-R-INV keeps the table complete) · PC-07 | ✅ RC |
 | NFR-02 Server-side authorization | F-02, F-R | 1/3 | every protected op has a forbidden test | TEST-R-02 (403 wrong role / 404 wrong owner per persona), R-02b, R-02c; mutation check in `final-evidence/FR1-route-authz.txt` | ✅ RC |
 | NFR-03 Password / token hashing | F-01, F-10, F-09 | 1/2 | bcrypt ≥ 10; invitation token stored as SHA-256 only | TEST-01-09, 10-01 (bcrypt.compare), 09-01 (hash on row) · code check + `npm audit` in `docs/final/security-hygiene.md` | ✅ S2 release · ✅ RC (dependency advisories disclosed as TD-05) |
-| NFR-04 Persistence across restart / redeploy | system, F-05 | 1/3 | saved data retrievable after reconnect and redeploy (AC-R-07) | TEST-05-10 · Lab 5 restart/redeploy · Prod PD-01…03 · PC-03 (D2 data read back after a DB pause/restart and the RC redeploy) | ✅ RC · final redeploy check at `v3.0.0` ⏳ |
-| NFR-05 p95 < 300 ms (reads, demo data) | F-R | 2→3 | AC-R-05: p95 < 300 ms, 100 requests per read endpoint, local, seeded | TEST-R-05 `npm run perf` (`scripts/perf.ts`) | ✅ S3+ (`5110ac7`, 3 runs): p95 30–37 ms for progress, board, board/summary, revisions · re-run at `v3.0.0` ⏳ |
+| NFR-04 Persistence across restart / redeploy | system, F-05 | 1/3 | saved data retrievable after reconnect and redeploy (AC-R-07) | TEST-05-10 · Lab 5 restart/redeploy · Prod PD-01…03 · PC-03 (D2 data read back after a DB pause/restart and the RC redeploy) | ✅ RC · ✅ Final suite (TEST-05-10) · AC-R-07 GCP restart/redeploy check after the `v3.0.0` deploy (Issue #88, report) |
+| NFR-05 p95 < 300 ms (reads, demo data) | F-R | 2→3 | AC-R-05: p95 < 300 ms, 100 requests per read endpoint, local, seeded | TEST-R-05 `npm run perf` (`scripts/perf.ts`) | ✅ S3+ (`5110ac7`, 3 runs): p95 30–37 ms for progress, board, board/summary, revisions · ✅ Final (`a975f9d`): p95 17.1–17.9 ms |
 | NFR-06 Local setup / container | system | 1 / Lab 5 | README, Dockerfile, CI image build | CI `test-and-docker` (image build) on every PR · Lab 5 | ✅ |
 | NFR-07 AC → executed test | all features | 1/2/3 | every implemented AC maps to a passing test | this matrix; §5 lists the exceptions | ✅ RC with exceptions in §5 |
 | NFR-08 Input validation | F-04, F-05, F-09…F-12, F-15, F-16, F-R | 1/2/3 | invalid input → 422, nothing persisted; malformed JSON / unknown route → JSON error | TEST-04-02, 05-04, 34-01…04, 40-01/02, 41-01/02, 09-10, 10-06, 11-03, 12-06, 15-04, 16-06, R-03a…c · Prod PD-14 · PC-08 | ✅ RC |
@@ -118,19 +125,20 @@ Test files: `tests/unit/*.test.ts` (Vitest unit), `tests/api/*.test.ts` (Vitest 
 |------|--------------|----------------------------|
 | **FR-13, FR-14, BR-08 (S3 part) — F-15** | Contract only | ✅ **Closed (#80, PR #90):** TEST-15-01…09 RED→GREEN, E2E-04; RC · PC-04/05 · UAT-09 |
 | **FR-23 — F-17** | Contract only | ✅ **Closed (#81, PR #92):** TEST-17-01…06 RED→GREEN; RC · PC-06 · UAT-10 |
-| **NFR-05 performance** | Not measured | ✅ **Closed (#85, PR #98):** p95 30–37 ms vs < 300 ms; re-run at `v3.0.0` |
+| **NFR-05 performance** | Not measured | ✅ **Closed (#85, PR #98):** p95 30–37 ms at `5110ac7`; 17.1–17.9 ms on the final tree; target < 300 ms |
 | **AC-07-06** (status is derived, no setter) | No automated test | ✅ **Closed (#83, PR #94):** TEST-07-06 (forged `status` ignored on POST/PATCH/PUT; no setter route). Regression test, not TDD: the behaviour already existed |
 | **AC-02-02…05** | No tests with ids TEST-02-02…05 | ✅ **Closed (#82, PR #95):** `api/route-authz.test.ts` TEST-R-02 tags each cell with AC-02-02/03/04/05 across every protected route. Regression test (existing code passed); mutation-checked |
 | **Vacuous RED** | TEST-12-05, 13-04, 16-07 passed at their RED commit (missing route = 404) | Disclosed. In Sprint 3 the regression-only tests (#94, #95, #98, #99) are labelled as such and are not counted as TDD evidence |
 | **TD-03 Membership race** | count-then-delete could race a first Submission | ✅ **Resolved (#84, PR #93):** shared Team-row lock; TEST-13-07 RED `7e17ee8` (200/204 reproduced) → GREEN `2e645d7` |
 | **AC-R-01…05** | Planned | ✅ RC / S3+: R-01/02 (PR #95), R-03 (PR #94), R-04 (PR #99: 10 pages at 375 px + empty/error states in E2E, `docs/final/ui-states-checklist.md`), R-05 (PR #98) |
 | **TD-04** repeated `?status=` on `GET /api/board` is ignored instead of 422 (PR #73 review) | Accepted debt, planned for F-R | **Still open.** A fix changes `src/` and would void the RC acceptance without a partner re-test (UAT-10). Impact: low (the extra values are ignored; ownership is unaffected). Decision recorded at the final tag |
-| **AC-R-06, AC-R-07** | Planned | ⏳ at the final tag `v3.0.0`: full suite counts on the tag; restart/redeploy durability check on GCP |
+| **AC-R-06** | Planned | ✅ **Closed:** final tree Vitest 178/178 ×3, Playwright 13/13, 0 skipped |
+| **AC-R-07** | Planned | Runs after the `v3.0.0` deploy (GCP restart/redeploy, data saved before is read back unchanged); recorded in Issue #88 and the final report. Partial evidence already: PC-03 on the RC |
 | **Dependency advisories (TD-05)** | — | `npm audit --omit=dev`: 6 high + 1 moderate in `zod`, `react-router(-dom)`, `prisma`/`@prisma/config` (transitive). Not exploitable through the current code paths; fixes need semver-major upgrades, deferred past the UAT-accepted release. See `docs/final/security-hygiene.md` |
 
 **Uncovered baseline requirements:** none — every FR/BR/NFR has a feature or responsibility, a sprint and AC or a
-measure. All baseline FR/BR are implemented and verified at the RC; still open for the final tag: AC-R-06 (counts on
-the tag) and AC-R-07 (durability check), and re-confirmation of every RC row on `v3.0.0`.
+measure. All baseline FR/BR are implemented and verified on the RC and re-confirmed on the final tree. Only AC-R-07
+(GCP durability check after the release deploy) remains, recorded outside the tagged tree (Issue #88, report).
 
 ## 6. Approved baseline changes reflected here
 
@@ -152,4 +160,4 @@ the tag) and AC-R-07 (durability check), and re-confirmation of every RC row on 
 | 0.2 | 2026-11-07 | team | Added BR-20 row and E2E journeys; fixed BR-14→AC-01-09; recorded approved changes D-08, D-09. |
 | 0.3 | 2026-11-28 | team | **CR-01 (#49):** BR-01/05/16 rows revised, BR-21/22 added, FR-11/FR-15 and BR-20 rows extended, D-10 recorded. |
 | 0.4 | 2026-11-29 | team (#76) | **Deliverable 2:** one matrix with actual test files, implementation and result per row (S2 release `v2.0.0-sprint2`, CI, production checks); Sprint 2 and F-16 rows filled; NFR evidence; explicit gaps (§5) incl. AC-07-06 and AC-02-02…05, which v0.1–0.3 showed as ✅ without a dedicated test. |
-| 0.5 | 2026-12-10 | Frame (with AI assistance) (#87) | **Final (RC):** Sprint 3 rows filled with actual tests and results on `v3.0.0-rc1` (RC regression, production checks PC-01…09, independent UAT 10/10); NFR-01/02/05/08 measured; §5 gaps closed or carried to the final tag; TD-05 dependency advisories disclosed. Final-tag results follow on 11 Dec. |
+| 0.5 | 2026-12-10 | Frame (with AI assistance) (#87) | **Final (RC):** Sprint 3 rows filled with actual tests and results on `v3.0.0-rc1` (RC regression, production checks PC-01…09, independent UAT 10/10); NFR-01/02/05/08 measured; §5 gaps closed or carried to the final tag; TD-05 dependency advisories disclosed. Final-tree regression (`a975f9d`: 178/178 ×3, E2E 13/13, perf p95 ≤ 17.9 ms) recorded; AC-R-07 follows the deploy. |

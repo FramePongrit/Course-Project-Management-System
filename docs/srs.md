@@ -209,9 +209,9 @@ Every FR, BR and important NFR is allocated to a feature and sprint in
 No baseline requirement is uncovered. At the Final release candidate (`v3.0.0-rc1`, 9 Dec 2026) **every FR and BR
 of Sprints 1–3 is implemented and verified** by executed tests, production checks and an independent UAT
 (10/10 accepted). This includes FR-13/FR-14 (F-15), FR-23 (F-17), the Sprint-3 part of BR-08, and the TD-03 race in
-BR-12. NFR-05 is measured (p95 30–37 ms against the 300 ms target). Still to be recorded on the final tag `v3.0.0`:
-the regression counts (AC-R-06) and the restart/redeploy durability check (AC-R-07). Known debt: TD-04, TD-05,
-and limitation D-11 (traceability §5).
+BR-12. NFR-05 is measured (p95 ≤ 37 ms against the 300 ms target). The final tag `v3.0.0` has the same application
+code; its regression passed (178/178, E2E 13/13). The GCP restart/redeploy check (AC-R-07) follows the release deploy.
+Known debt: TD-04, TD-05, and limitation D-11 (traceability §5).
 
 ---
 ### Revision history
