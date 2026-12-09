@@ -1,10 +1,17 @@
 import React, { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { api, ApiError } from "../api";
 import { Milestone } from "../types";
 import { StatusBadge } from "../components/StatusBadge";
 import { RevisionHistory } from "../components/RevisionHistory";
 import { LateBadge } from "../components/LateBadge";
+
+/** ISO instant -> value for <input type="datetime-local"> in the browser's local time. */
+function toLocalInput(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 export const SupervisorMilestoneDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -14,6 +21,16 @@ export const SupervisorMilestoneDetail: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const navigate = useNavigate();
+
+  // F-15: edit / delete while the milestone is unlocked (no Submission yet, BR-08)
+  const [editing, setEditing] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editDeadline, setEditDeadline] = useState("");
+  const [editGrace, setEditGrace] = useState("0");
+  const [saving, setSaving] = useState(false);
+  const [manageError, setManageError] = useState<string | null>(null);
 
   const loadMilestone = async () => {
     if (!id) return;
@@ -58,6 +75,68 @@ export const SupervisorMilestoneDetail: React.FC = () => {
       }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const startEdit = () => {
+    if (!milestone) return;
+    setEditName(milestone.name);
+    setEditDescription(milestone.description);
+    setEditDeadline(toLocalInput(milestone.deadline));
+    setEditGrace(String(milestone.gracePeriodHours ?? 0));
+    setManageError(null);
+    setSuccess(null);
+    setEditing(true);
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!id || !milestone) return;
+    // Send only the fields that changed: an unchanged past deadline must not be re-validated (BR-03).
+    const changes: { name?: string; description?: string; deadline?: string; gracePeriodHours?: number } = {};
+    if (editName.trim() !== milestone.name) changes.name = editName.trim();
+    if (editDescription !== milestone.description) changes.description = editDescription;
+    if (editDeadline && editDeadline !== toLocalInput(milestone.deadline)) {
+      changes.deadline = new Date(editDeadline).toISOString();
+    }
+    const grace = editGrace.trim() === "" ? 0 : Number(editGrace);
+    if (grace !== (milestone.gracePeriodHours ?? 0)) changes.gracePeriodHours = grace;
+    if (Object.keys(changes).length === 0) {
+      setEditing(false);
+      return;
+    }
+
+    setSaving(true);
+    setManageError(null);
+    try {
+      const res = await api.updateMilestone(id, changes);
+      setMilestone(res.milestone);
+      setEditing(false);
+      setSuccess("Milestone updated.");
+    } catch (err) {
+      setManageError(err instanceof ApiError ? err.message : "Failed to update milestone.");
+      if (err instanceof ApiError && err.code === "MILESTONE_LOCKED") {
+        setEditing(false);
+        await loadMilestone();
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!id || !milestone) return;
+    if (!window.confirm(`Delete milestone "${milestone.name}"? This cannot be undone.`)) return;
+    setSaving(true);
+    setManageError(null);
+    try {
+      await api.deleteMilestone(id);
+      navigate(`/projects/${milestone.projectId}`);
+    } catch (err) {
+      setManageError(err instanceof ApiError ? err.message : "Failed to delete milestone.");
+      if (err instanceof ApiError && err.code === "MILESTONE_LOCKED") await loadMilestone();
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -114,6 +193,56 @@ export const SupervisorMilestoneDetail: React.FC = () => {
           </div>
         </div>
         <p className="user-text">{milestone.description}</p>
+
+        {/* F-15 / BR-08: manage while no Submission exists */}
+        <div style={{ marginTop: "1rem", borderTop: "1px solid var(--border)", paddingTop: "1rem" }}>
+          {manageError && <div className="alert alert-danger">{manageError}</div>}
+          {milestone.submission ? (
+            <p className="subtitle" data-testid="milestone-locked">
+              Locked — the team has submitted, so this milestone can no longer be edited or deleted.
+            </p>
+          ) : editing ? (
+            <form onSubmit={handleSaveEdit} aria-label="Edit milestone">
+              <div className="form-group">
+                <label className="form-label" htmlFor="editName">Name</label>
+                <input id="editName" className="form-input" value={editName} maxLength={200} required
+                  onChange={(e) => setEditName(e.target.value)} disabled={saving} />
+              </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="editDescription">Description</label>
+                <textarea id="editDescription" className="form-textarea" rows={3} value={editDescription}
+                  maxLength={2000} onChange={(e) => setEditDescription(e.target.value)} disabled={saving} />
+              </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="editDeadline">Deadline (your local time)</label>
+                <input id="editDeadline" type="datetime-local" className="form-input" value={editDeadline} required
+                  onChange={(e) => setEditDeadline(e.target.value)} disabled={saving} />
+              </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="editGrace">Grace period (hours, 0–72)</label>
+                <input id="editGrace" type="number" min={0} max={72} step={1} className="form-input" value={editGrace}
+                  onChange={(e) => setEditGrace(e.target.value)} disabled={saving} />
+              </div>
+              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                <button type="submit" className="btn btn-primary" disabled={saving || !editName.trim()}>
+                  {saving ? "Saving..." : "Save changes"}
+                </button>
+                <button type="button" className="btn btn-secondary" disabled={saving} onClick={() => setEditing(false)}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+              <button type="button" className="btn btn-outline" onClick={startEdit} disabled={saving}>
+                Edit milestone
+              </button>
+              <button type="button" className="btn btn-danger" onClick={handleDelete} disabled={saving}>
+                Delete milestone
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Student Submission (Read-only for Supervisor) */}

@@ -1,4 +1,4 @@
-import { User, ProjectSummary, Milestone, Submission, Feedback, SubmissionRevision, Invitation, TeamSummary, BoardResponse } from "./types";
+import { User, ProjectSummary, Milestone, Submission, Feedback, SubmissionRevision, Invitation, TeamSummary, BoardResponse, BoardSummaryResponse } from "./types";
 
 export class ApiError extends Error {
   code: string;
@@ -88,6 +88,9 @@ export const api = {
     return request<BoardResponse>(`/api/board${qs ? `?${qs}` : ""}`);
   },
 
+  // Summary / Report (F-17)
+  getBoardSummary: () => request<BoardSummaryResponse>("/api/board/summary"),
+
   getProject: (id: string) => request<{ project: ProjectSummary }>(`/api/projects/${id}`),
 
   getProjectProgress: (id: string) =>
@@ -104,6 +107,18 @@ export const api = {
 
   // Milestones
   getMilestone: (id: string) => request<{ milestone: Milestone }>(`/api/milestones/${id}`),
+
+  // F-15: edit (partial) / delete until the Team's first Submission (BR-08)
+  updateMilestone: (
+    id: string,
+    data: { name?: string; description?: string; deadline?: string; gracePeriodHours?: number }
+  ) =>
+    request<{ milestone: Milestone }>(`/api/milestones/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+
+  deleteMilestone: (id: string) => request<void>(`/api/milestones/${id}`, { method: "DELETE" }),
 
   getSubmission: (milestoneId: string) =>
     request<{ submission: Submission | null }>(`/api/milestones/${milestoneId}/submission`),

@@ -126,4 +126,38 @@ describe("F-13 Membership removal API", () => {
     expect((await request(app).delete(`/api/memberships/${membership.id}`).set("Cookie", supCookie)).status).toBe(204);
     expect((await request(app).delete(`/api/memberships/${membership.id}`).set("Cookie", supCookie)).status).toBe(404);
   });
+
+  it("TEST-13-07 (AC-13-07, TD-03 #84): first Submission racing removal of the submitter, x20 — exactly 200/409 or 404/204, never both, never 5xx (BR-12)", async () => {
+    const outcomes: string[] = [];
+    for (let i = 0; i < 20; i++) {
+      const { projectId, teamId, membership, studentCookie } = await createUnlockedTeamWithStudent(`race${i}`);
+      const ms = await request(app)
+        .post(`/api/projects/${projectId}/milestones`)
+        .set("Cookie", supCookie)
+        .send({ name: `TD03 race ${i}`, description: "", deadline: new Date(Date.now() + 7 * 86_400_000).toISOString() });
+      expect(ms.status).toBe(201);
+
+      const [submit, remove] = await Promise.all([
+        request(app)
+          .put(`/api/milestones/${ms.body.milestone.id}/submission`)
+          .set("Cookie", studentCookie)
+          .send({ title: `race ${i}`, description: "", link: "https://example.com/td03" }),
+        request(app).delete(`/api/memberships/${membership.id}`).set("Cookie", supCookie),
+      ]);
+      const pair = `${submit.status}/${remove.status}`;
+      outcomes.push(pair);
+
+      expect(["200/409", "404/204"]).toContain(pair);
+      const submissions = await prisma.submission.count({ where: { teamId } });
+      const stillMember = await prisma.membership.findUnique({ where: { id: membership.id } });
+      if (pair === "200/409") {
+        expect(submissions).toBe(1);
+        expect(stillMember).not.toBeNull();
+      } else {
+        expect(submissions).toBe(0);
+        expect(stillMember).toBeNull();
+      }
+    }
+    console.log("TEST-13-07 outcomes (submit/remove):", outcomes.join(", "));
+  }, 60_000);
 });

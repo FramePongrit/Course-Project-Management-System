@@ -1,6 +1,6 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { z } from "zod";
-import { Feedback, PrismaClient, Role, Submission } from "@prisma/client";
+import { Feedback, Prisma, PrismaClient, Role, Submission } from "@prisma/client";
 import { Clock } from "../lib/clock";
 import {
   NotFoundError,
@@ -9,9 +9,19 @@ import {
   NoSubmissionError,
   ConflictError,
   FeedbackRecordedError,
+  ValidationError,
+  MilestoneLockedError,
 } from "../errors";
 import { deriveStatus } from "../services/status";
-import { isBeforeCutoff, isLateSave, nextRevisionNumber, submissionCutoff } from "../services/rules";
+import { lockTeam } from "../services/locks";
+import {
+  GRACE_PERIOD_MAX_HOURS,
+  isBeforeCutoff,
+  isFutureDeadline,
+  isLateSave,
+  nextRevisionNumber,
+  submissionCutoff,
+} from "../services/rules";
 
 const submissionSchema = z.object({
   // Trim before the length check so a title of only spaces is rejected (AC-05-04, #34).
@@ -25,6 +35,26 @@ const submissionSchema = z.object({
       message: "Link must be an http or https URL",
     }),
 });
+
+/** F-15 (FR-13): partial edit — the same field rules as creation (F-04, BR-21); at least one field. */
+const milestoneEditSchema = z
+  .object({
+    name: z.string().trim().min(1).max(200).optional(),
+    description: z.string().max(2000).optional(),
+    deadline: z
+      .string()
+      .refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date format for deadline" })
+      .optional(),
+    gracePeriodHours: z.number().int().min(0).max(GRACE_PERIOD_MAX_HOURS).optional(),
+  })
+  .refine(
+    (d) =>
+      d.name !== undefined ||
+      d.description !== undefined ||
+      d.deadline !== undefined ||
+      d.gracePeriodHours !== undefined,
+    { message: "Provide at least one of name, description, deadline, gracePeriodHours" }
+  );
 
 const feedbackSchema = z.object({
   text: z.string().trim().min(1).max(4000),
@@ -71,6 +101,15 @@ const withFeedbackRevision = { revision: { select: { revisionNumber: true } } } 
 export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
   const router = Router();
 
+  /** BR-08: true once the Team has a Submission for this Milestone (checked under the Team lock). */
+  async function hasSubmission(tx: Prisma.TransactionClient, milestoneId: string, teamId: string) {
+    const found = await tx.submission.findUnique({
+      where: { milestoneId_teamId: { milestoneId, teamId } },
+      select: { id: true },
+    });
+    return found !== null;
+  }
+
   // Helper to load milestone and verify ownership
   async function loadMilestoneAndVerifyOwnership(
     req: Request,
@@ -104,56 +143,146 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
     return milestone;
   }
 
+  type OwnedMilestone = Awaited<ReturnType<typeof loadMilestoneAndVerifyOwnership>>;
+
+  /** Detail payload of GET /api/milestones/:id (also returned by PATCH, F-15). */
+  async function milestoneDetail(milestone: OwnedMilestone) {
+    const teamId = milestone.project.teamId;
+
+    const submission = await prisma.submission.findUnique({
+      where: {
+        milestoneId_teamId: {
+          milestoneId: milestone.id,
+          teamId,
+        },
+      },
+      include: withRevision,
+    });
+
+    const feedback = await prisma.feedback.findUnique({
+      where: {
+        milestoneId_teamId: {
+          milestoneId: milestone.id,
+          teamId,
+        },
+      },
+      include: withFeedbackRevision,
+    });
+
+    const status = deriveStatus(
+      {
+        hasSubmission: !!submission,
+        hasFeedback: !!feedback,
+        deadline: milestone.deadline,
+        gracePeriodHours: milestone.gracePeriodHours,
+      },
+      clock.now()
+    );
+
+    return {
+      id: milestone.id,
+      projectId: milestone.projectId,
+      name: milestone.name,
+      description: milestone.description,
+      deadline: milestone.deadline.toISOString(),
+      gracePeriodHours: milestone.gracePeriodHours,
+      submissionCutoff: submissionCutoff(milestone.deadline, milestone.gracePeriodHours).toISOString(),
+      status,
+      submission: submission ? serializeSubmission(submission, milestone.deadline) : null,
+      feedback: feedback ? serializeFeedback(feedback) : null,
+    };
+  }
+
   // GET /api/milestones/:id — detail with status, submission and feedback
   router.get("/:id", async (req: Request, res: Response, next: NextFunction) => {
     try {
       const milestone = await loadMilestoneAndVerifyOwnership(req, req.params.id);
-      const teamId = milestone.project.teamId;
+      return res.status(200).json({ milestone: await milestoneDetail(milestone) });
+    } catch (err) {
+      next(err);
+    }
+  });
 
-      const submission = await prisma.submission.findUnique({
-        where: {
-          milestoneId_teamId: {
-            milestoneId: milestone.id,
-            teamId,
-          },
-        },
-        include: withRevision,
+  // PATCH /api/milestones/:id — edit an unlocked Milestone (F-15, FR-13; SUPERVISOR only)
+  router.patch("/:id", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const user = req.user!;
+      if (user.role !== Role.SUPERVISOR) {
+        throw new ForbiddenError("Only supervisors can edit milestones");
+      }
+      const milestone = await loadMilestoneAndVerifyOwnership(req, req.params.id);
+      const parsed = milestoneEditSchema.parse(req.body ?? {});
+
+      // BR-03: a changed deadline must be in the future at the time of the edit
+      if (parsed.deadline !== undefined && !isFutureDeadline(parsed.deadline, clock.now())) {
+        throw new ValidationError("Milestone deadline must be in the future");
+      }
+
+      // BR-04: the name stays unique within the Project (renaming to its own name is allowed)
+      if (parsed.name !== undefined) {
+        const clash = await prisma.milestone.findUnique({
+          where: { projectId_name: { projectId: milestone.projectId, name: parsed.name } },
+        });
+        if (clash && clash.id !== milestone.id) {
+          throw new ConflictError("A milestone with this name already exists in this project");
+        }
+      }
+
+      try {
+        await prisma.$transaction(async (tx) => {
+          await lockTeam(tx, milestone.project.teamId);
+          if (!(await tx.milestone.findUnique({ where: { id: milestone.id }, select: { id: true } }))) {
+            throw new NotFoundError("Milestone not found");
+          }
+          // BR-08: editable only until the Team's first Submission
+          if (await hasSubmission(tx, milestone.id, milestone.project.teamId)) {
+            throw new MilestoneLockedError();
+          }
+          await tx.milestone.update({
+            where: { id: milestone.id },
+            data: {
+              ...(parsed.name !== undefined && { name: parsed.name }),
+              ...(parsed.description !== undefined && { description: parsed.description.trim() }),
+              ...(parsed.deadline !== undefined && { deadline: new Date(parsed.deadline) }),
+              ...(parsed.gracePeriodHours !== undefined && { gracePeriodHours: parsed.gracePeriodHours }),
+            },
+          });
+        });
+      } catch (err) {
+        // a concurrent rename won the unique (projectId, name) key
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+          throw new ConflictError("A milestone with this name already exists in this project");
+        }
+        throw err;
+      }
+
+      const updated = await loadMilestoneAndVerifyOwnership(req, milestone.id);
+      return res.status(200).json({ milestone: await milestoneDetail(updated) });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // DELETE /api/milestones/:id — delete an unlocked Milestone (F-15, FR-14; SUPERVISOR only)
+  router.delete("/:id", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const user = req.user!;
+      if (user.role !== Role.SUPERVISOR) {
+        throw new ForbiddenError("Only supervisors can delete milestones");
+      }
+      const milestone = await loadMilestoneAndVerifyOwnership(req, req.params.id);
+      await prisma.$transaction(async (tx) => {
+        await lockTeam(tx, milestone.project.teamId);
+        // BR-08: deletable only until the Team's first Submission
+        if (await hasSubmission(tx, milestone.id, milestone.project.teamId)) {
+          throw new MilestoneLockedError();
+        }
+        const removed = await tx.milestone.deleteMany({ where: { id: milestone.id } });
+        if (removed.count === 0) {
+          throw new NotFoundError("Milestone not found");
+        }
       });
-
-      const feedback = await prisma.feedback.findUnique({
-        where: {
-          milestoneId_teamId: {
-            milestoneId: milestone.id,
-            teamId,
-          },
-        },
-        include: withFeedbackRevision,
-      });
-
-      const status = deriveStatus(
-        {
-          hasSubmission: !!submission,
-          hasFeedback: !!feedback,
-          deadline: milestone.deadline,
-          gracePeriodHours: milestone.gracePeriodHours,
-        },
-        clock.now()
-      );
-
-      return res.status(200).json({
-        milestone: {
-          id: milestone.id,
-          projectId: milestone.projectId,
-          name: milestone.name,
-          description: milestone.description,
-          deadline: milestone.deadline.toISOString(),
-          gracePeriodHours: milestone.gracePeriodHours,
-          submissionCutoff: submissionCutoff(milestone.deadline, milestone.gracePeriodHours).toISOString(),
-          status,
-          submission: submission ? serializeSubmission(submission, milestone.deadline) : null,
-          feedback: feedback ? serializeFeedback(feedback) : null,
-        },
-      });
+      return res.status(204).end();
     } catch (err) {
       next(err);
     }
@@ -204,6 +333,18 @@ export function createMilestonesRouter(prisma: PrismaClient, clock: Clock) {
 
       // BR-02 + F-14 (FR-17): one transaction writes the single current Submission and appends revision #n.
       const submission = await prisma.$transaction(async (tx) => {
+        // F-15 / BR-08: serialize with milestone edit/delete through the shared Team lock; a Milestone deleted
+        // while this request was in flight is reported as 404 instead of a foreign-key failure (AC-15-08).
+        await lockTeam(tx, teamId);
+        if (!(await tx.milestone.findUnique({ where: { id: milestone.id }, select: { id: true } }))) {
+          throw new NotFoundError("Milestone not found");
+        }
+        // TD-03 (#84, BR-12): the submitter's Membership may have been removed after this request was
+        // authenticated; re-check it under the Team lock so a removed student cannot create the first Submission.
+        if (!(await tx.membership.findFirst({ where: { userId: user.id, teamId }, select: { id: true } }))) {
+          throw new NotFoundError("Milestone not found");
+        }
+
         // First submit inserts the row; a concurrent or later save hits the unique key and does nothing
         // (INSERT … ON CONFLICT DO NOTHING — no error, so the transaction stays usable).
         await tx.submission.createMany({
