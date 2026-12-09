@@ -16,7 +16,8 @@
     "prisma:seed": "tsx prisma/seed.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "npm run build:client && playwright test tests/e2e/sprint1.spec.ts tests/e2e/sprint2.spec.ts tests/e2e/sprint3.spec.ts tests/e2e/cutoff-copy.spec.ts tests/e2e/layout.spec.ts",
+    "test:e2e": "npm run build:client && playwright test tests/e2e/sprint1.spec.ts tests/e2e/sprint2.spec.ts tests/e2e/sprint3.spec.ts tests/e2e/cutoff-copy.spec.ts tests/e2e/layout.spec.ts tests/e2e/ui-states.spec.ts",
+    "perf": "tsx scripts/perf.ts",
     "screenshots": "npm run build:client && playwright test tests/e2e/screenshots.spec.ts"
   },
   "dependencies": {

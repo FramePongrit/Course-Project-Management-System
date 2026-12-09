@@ -102,10 +102,21 @@ Team 1───* Invitation (S2)
 - `Feedback (milestoneId, teamId)` unique; (BR-06)
 - *(S2)* `SubmissionRevision (submissionId, revisionNumber)` unique; `Submission.currentRevisionId` unique; `Invitation.tokenHash` unique.
 - All FKs `ON DELETE RESTRICT` (nothing in the domain is hard-deleted; BR-07). Exception by design: F-13 deletes a
-  `Membership` row before the Team's first Submission (BR-12); the User stays.
+  `Membership` row before the Team's first Submission (BR-12); the User stays. *(S3)* F-15 deletes a `Milestone` row
+  before the Team's first Submission (BR-08); a Milestone with a Submission cannot be deleted (409, and the FK restricts it).
 - *(S2)* Row locks: saves of a Submission and recording Feedback take `SELECT … FOR UPDATE` on the Submission row
   (F-14, revision numbering and BR-18); activation claims an Invitation with a conditional `UPDATE … WHERE status = 'PENDING'`
   (single use under concurrency).
+- *(S3)* **Team-row lock** (`src/services/locks.ts`, `SELECT … FOR NO KEY UPDATE` on `Team`). It is taken first by:
+  - PUT submission;
+  - Milestone edit/delete (F-15, BR-08);
+  - Membership removal (F-13, BR-12, fixes TD-03).
+
+  So "has the Team submitted yet?" and the write it guards are serialized. PUT re-checks, under the lock, that the
+  Milestone still exists and that the caller is still a member (404 otherwise).
+  - `FOR NO KEY UPDATE` rather than `FOR UPDATE`: it does not conflict with the `FOR KEY SHARE` that foreign-key
+    inserts take. `FOR UPDATE` deadlocked Feedback racing a save (TEST-14-05b, PR #90).
+  - Lock order: Team → Submission.
 
 ### 2.4 Database setup, migrations, seed
 
@@ -126,13 +137,13 @@ Team 1───* Invitation (S2)
 | Student · Milestone detail | Student | Submission form (create/overwrite before the submission cutoff; banner during the grace window, CR-01), current Submission with **Late** badge, Feedback (read) |
 | Supervisor · Projects list | Supervisor | assigned Projects (FR-10, F-08); "New project" form (F-12) |
 | Supervisor · Project detail | Supervisor | Milestones + "Create Milestone" incl. grace-period field (F-04); each Milestone's status |
-| Supervisor · Milestone detail | Supervisor | read-only Submission with **Late** badge and cutoff, "Record Feedback" (F-06) |
+| Supervisor · Milestone detail | Supervisor | read-only Submission with **Late** badge and cutoff, "Record Feedback" (F-06); *(S3)* **Edit milestone** form / **Delete milestone** (confirm) while unlocked, else "Locked — the team has submitted" (F-15) |
 | *(S2)* Student & Supervisor · Milestone detail → **Revision history** card | both | numbered revisions, author, time, Late, current marker; "Feedback on revision #n" (F-14) |
 | *(S2)* Supervisor · **Projects** → "New project" form | Supervisor | Project + new Team (F-12) |
 | *(S2)* Supervisor · **Teams** `/teams` | Supervisor | create Team (F-11), members, **Locked** badge, **Remove** member (F-13), create Project for a Team without one |
 | *(S2)* Supervisor · **Invitations** `/invitations` | Supervisor | create/revoke invitations; **activation link shown once with Copy**; list = audit log (F-09) |
 | *(S2)* **Activate account** `/activate?token=` | anonymous (token) | set password → account ACTIVE + Membership (F-10) |
-| *(S3)* Supervisor · **Progress board** `/board` | Supervisor | cross-project rows with Project/Team/Status filters (F-16); summary planned (F-17) |
+| *(S3)* Supervisor · **Progress board** `/board` | Supervisor | cross-project rows with Project/Team/Status filters (F-16); **Summary** card with five status tiles and a Missed list linking to each Milestone (F-17) |
 
 Supervisor header navigation: Projects · Teams · Invitations · Board (wraps on phones, #42 layout tests).
 
@@ -153,7 +164,8 @@ Supervisor header navigation: Projects · Teams · Invitations · Board (wraps o
   - `PUT /api/milestones/:id/submission` (create/overwrite, idempotent upsert) · `GET /api/milestones/:id/submission`
   - `POST /api/milestones/:id/feedback` · `GET /api/milestones/:id/feedback`
   - *(S2, implemented)* `POST /api/invitations` · `GET /api/invitations[?teamId=]` · `DELETE /api/invitations/:id` · `POST /api/activate` (public) · `POST /api/teams` · `GET /api/teams` · `POST /api/projects` · `DELETE /api/memberships/:id` · `GET /api/milestones/:id/revisions`
-  - *(S3, implemented)* `GET /api/board?projectId=&teamId=&status=` · *(S3, planned)* `PATCH/DELETE /api/milestones/:id` (F-15), `GET /api/board/summary` (F-17)
+  - *(S3, implemented)* `GET /api/board?projectId=&teamId=&status=` (F-16) · `PATCH /api/milestones/:id` (partial edit of name, description, deadline, gracePeriodHours) and `DELETE /api/milestones/:id` (F-15) · `GET /api/board/summary` (F-17)
+  - *(S3)* new error code: `MILESTONE_LOCKED` (409). Every API route and its expected status per role is pinned by `tests/api/route-authz.test.ts` (TEST-R-INV fails if a route is added without a row)
   - *(S2)* new error codes: `EMAIL_DOMAIN` (422), `INVITATION_INVALID` (422), `ALREADY_IN_TEAM` (409), `ACCOUNT_EXISTS` (409), `INVITATION_NOT_PENDING` (409), `MEMBERSHIP_LOCKED` (409)
 - **Success shapes:** `200`/`201` with the resource JSON. `PUT submission` returns the current Submission.
 - **Error shape (uniform):** `{ "error": { "code": "<MACHINE_CODE>", "message": "<human text>" } }` with codes such as `UNAUTHENTICATED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `VALIDATION` (422), `CONFLICT` (409), `CUTOFF_PASSED` (422), `NO_SUBMISSION` (422), `FEEDBACK_RECORDED` (409). Errors never leak another team's data (NFR-01).
@@ -181,6 +193,8 @@ Access is enforced on the backend from the server session identity (BR-17). "own
 | *(S2)* Remove Membership | ❌401 | ❌403 | ❌403 | ✅ (unlocked Team) | ❌404 |
 | *(S2)* View revision history | ❌401 | ✅ | ❌404 | ✅ | ❌404 |
 | *(S3)* Progress board | ❌401 | ❌403 | ❌403 | ✅ own Projects | ❌404 (other's filter id) |
+| *(S3)* Summary `GET /board/summary` | ❌401 | ❌403 | ❌403 | ✅ own Projects only | — (sees only own) |
+| *(S3)* Edit / delete Milestone | ❌401 | ❌403 | ❌403 | ✅ until first Submission, then 409 `MILESTONE_LOCKED` | ❌404 |
 
 ## 6. Authentication and session (see [ADR-0004](adr/0004-authentication-and-session.md))
 
@@ -207,12 +221,18 @@ Access is enforced on the backend from the server session identity (BR-17). "own
 Secrets are provided through the environment / a secret manager, documented by name only. `.env.example`
 lists names with safe placeholders; real `.env` is gitignored.
 
-### 7.2 Deployment plan (designed now, built in Lab 5)
+### 7.2 Deployment (designed at D1, built in Lab 5, as used for the Final release)
 
 - **Packaging:** Docker — one image for the API (serving the built SPA as static assets, or a second small static image), PostgreSQL as a managed/containerized DB with a durable volume. Three logical layers do not require three containers.
 - **GCP target:** containerized API on Cloud Run (stateless — the JWT-cookie session needs no session store, which is why it suits horizontal scaling), PostgreSQL on Cloud SQL with persistent storage so data survives restart/redeploy (NFR-04).
 - **CI/CD (Lab 5):** PR runs build + automated tests as a required check; a failed required check blocks the normal merge/release path; accepted releases deploy from `main` through a repeatable pipeline with a documented manual approval.
 - **Config at deploy:** environment variables / secret manager; migrations run as a release step; seed runs for demo environments only.
+- **As built:**
+  - The *Deploy demo* workflow runs on every merge into `main`. It re-runs the tests and builds the image tagged with the commit SHA.
+  - The migration job runs (`s87d9c6b4-migrate`). If it fails, the service is not touched.
+  - Otherwise Cloud Run service `s87d9c6b4` moves to the new revision with 100 % of the traffic.
+  - **Rollback** = run the workflow by hand with `image_tag` = an earlier commit SHA (see `docs/labs/lab-05/deployment.md`).
+- **Operational risk:** the course portal can pause the Cloud SQL instance to save cost. Data is kept, but `/api/ready`, logins and the migration job fail until the database is restarted from the portal. This happened on 9 Dec: the first RC deploy attempt failed, and attempt 2 succeeded after the restart.
 
 ## 8. Diagrams
 
@@ -230,3 +250,4 @@ they clarify a decision.
 | 0.3 | 2026-11-28 | team | **CR-01 (#49):** `Milestone.gracePeriodHours` + derived `submissionCutoff`; migration M1b; UI screen notes (grace field, banner, Late badge). Role/permission matrix unchanged. |
 | 0.4 | 2026-11-29 | team (#76) | **Deliverable 2:** Invitation entity as built (`name`, `revokedAt`, derived EXPIRED, hashed token); `Feedback.revisionId`; S2 constraints and row locks; M2 applied with backfill evidence; implemented S2/S3 screens, routes, error codes; permission matrix rows per new operation. |
 | 0.4.1 | 2026-11-29 | team (#76) | Review of PR #78: Projects-list screen cited F-10 (activation) instead of FR-10 / F-08 (error since v0.1). |
+| 0.5 | 2026-12-10 | Frame (with AI assistance) (#87) | **Final (RC):** F-15/F-17 routes, screens and permission rows as built; `MILESTONE_LOCKED`; Team-row lock design (FOR NO KEY UPDATE, lock order); Milestone delete exception; deployment as built incl. migration gate, rollback and DB-pause risk. |
